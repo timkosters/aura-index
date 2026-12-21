@@ -1,32 +1,32 @@
 {
-  "checkedAt": "2026-12-21T22:45:19+00:00",
-  "hour": "2026-12-21T22:00:00+00:00",
+  "checkedAt": "2026-12-21T23:30:40+00:00",
+  "hour": "2026-12-21T23:00:00+00:00",
   "contract": "KXLLM1-26DEC31",
   "marketClosed": false,
   "markets": {
     "chatgpt": {
-      "mid": 54.95,
-      "bid": 54.3,
-      "ask": 55.6,
-      "volume": 43588.55
+      "mid": 62.45,
+      "bid": 62.1,
+      "ask": 62.8,
+      "volume": 35514.31
     },
     "claude": {
-      "mid": 39.9,
-      "bid": 39.1,
-      "ask": 40.7,
-      "volume": 47003.82
+      "mid": 30.95,
+      "bid": 30.1,
+      "ask": 31.8,
+      "volume": 59192.33
     },
     "gemini": {
-      "mid": 3.5,
-      "bid": 3.4,
-      "ask": 3.6,
-      "volume": 40655.66
+      "mid": 5.4,
+      "bid": 5.2,
+      "ask": 5.6,
+      "volume": 17482.22
     },
     "grok": {
       "mid": 0.55,
       "bid": 0.5,
       "ask": 0.6,
-      "volume": 7887.57
+      "volume": 970.36
     }
   },
   "issues": [],
