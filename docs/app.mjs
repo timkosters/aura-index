@@ -1,3 +1,4 @@
+import {reportUrl,latestWatch,cleanReviews,quote,verifiedSentiment} from './watch.mjs'
 import {labs,build,leader,audit,fixedMix,blend,eventTest} from './index.mjs'
 import {format,plot,date,names,products,words,svg,imageFile} from './plot.mjs'
 import {aura} from './art.mjs'
@@ -64,6 +65,55 @@ function card(k,i){
     '<canvas aria-hidden="true"></canvas><span class="lab">'+logo(k)+names[k]+'</span><span class="rank">#'+rank+'</span>'+
     '<strong>'+format(score)+'</strong><span class="delta"><b class="'+(delta>0?'pos':delta<0?'neg':'')+'">'+(delta?icon(delta>0?'up':'fall',14):'')+fmtDiff(delta)+'</b> 7d</span></button>'
 }
+let hourly,watchError=false
+const localTime=d=>new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'
+function watchPanel(){
+  const panel=$('#watch')
+  if(!panel)return
+  if(!hourly){
+    panel.innerHTML='<span class="explain">Hourly watch · '+(hourly===null?'Feed unavailable. Daily scores are still available.':'Checking the latest market hour…')+'</span>'
+    return
+  }
+  const stale=Date.now()-Date.parse(hourly.checkedAt)>2*3600000
+  const reviews=cleanReviews(hourly)
+  const active=!hourly.marketClosed && Date.now()<Date.parse('2026-12-31T15:00:00Z')
+  let markup='<div class="row"><h2>Hourly watch</h2><small>'+(stale?'Last successful check · ':'Checked ')+localTime(hourly.checkedAt)+'</small></div>'
+  if(active) {
+    markup+='<p>Kalshi at '+localTime(hourly.hour)+' · Change in percentage points since the '+date(last.date)+' market reading. Aura uses the final three hourly readings each day.</p>'
+    markup+='<div class="meters">'+order.map(k=>{
+      const mid=quote(hourly.markets?.[k]),diff=change(mid,last[k].market)
+      return '<div class="'+k+'">'+logo(k)+'<span>'+names[k]+'</span><b>'+format(mid,'market')+'</b><small class="'+(diff>0?'pos':diff<0?'neg':'')+'">'+fmtDiff(diff)+'</small></div>'
+    }).join('')+'</div>'
+  } else {
+    markup+='<p>The year-end market has closed. Combined scores are paused at '+date(last.date,true)+' pending contract review.</p>'
+    const batch=verifiedSentiment(hourly)
+    if(batch){
+      markup+='<p>LLM Vibes sentiment only · '+date(batch.date,true)+' · Eligible post counts alongside scores</p><div class="meters">'+order.map(k=>{
+        const q=batch.labs[k]
+        return '<div class="'+k+'">'+logo(k)+'<span>'+names[k]+'</span><b>'+format(q.score)+'</b><small>'+q.eligible+' posts</small></div>'
+      }).join('')+'</div>'
+    }
+  }
+  if(stale||watchError||hourly.issues.length)markup+='<p class="neg">'+(stale?'Hourly update overdue. ':watchError?'Refresh failed. Showing last check. ':'')+(hourly.issues.length?'One or more updates need review. ':'')+link(reportUrl,'Check source status')+'</p>'
+  if(reviews.length)markup+='<div class="reviews"><span>Latest from Every</span>'+reviews.slice(0,2).map(r=>link(r.url,r.title)).join('')+'</div>'
+  panel.innerHTML=markup
+}
+async function refreshWatch(){
+  try {
+    const fresh=await latestWatch()
+    watchError=false
+    hourly=fresh
+    let added=false
+    for(const r of cleanReviews(fresh)) {
+      if(events.some(e=>e.url===r.url)||r.labs.length!==1||!labs.includes(r.labs[0]))continue
+      added=true
+      events.push({day:r.date,id:r.labs[0],title:r.title,text:'From Every’s public feed. The lab match uses title and URL keywords.',url:r.url,type:'Every · Vibe Check',i:events.length})
+    }
+    if(added&&$('#feed')){renderFeed();draw()}
+  } catch {watchError=true;hourly??=null}
+  watchPanel()
+}
+
 function timeline(){
   const pre=rows[idAt('2026-12-17')].claude,after=rows[idAt('2026-12-20')].claude
   const movement=fmtDiff(after.score-pre.score), sentimentEffect=fmtDiff(.75*(after.sentiment-pre.sentiment))
@@ -75,6 +125,7 @@ function timeline(){
   '<div class="row key"><div class="legend">'+order.map(k=>'<button class="'+k+'" data-series="'+k+'"><i></i>'+names[k]+'</button>').join('')+'</div><button id="toggle"><span class="switch"></span>Events</button></div>'+
   '<div id="graph"><div id="lines"></div><div id="targets"></div><div id="tooltip" hidden></div></div>'+
   '<div id="foot"></div></section><div id="examine"></div>'+
+  '<section class="panel" id="watch"></section>'+
   '<section class="panel case claude"><div><div class="kicker">Dec 18 &nbsp; / &nbsp; Anthropic</div><h2>How wide was the backlash?</h2><p>After Anthropic announced limits on pretraining help, its score changed by <b>'+movement+' points</b> from Dec 17 to 20. The sentiment contribution was '+sentimentEffect+' points. The timing alone cannot tell us why.</p><button class="btn" id="policy">Inspect Dec 18 '+icon('arrow',15)+'</button></div><div class="sample"><h3>Three evening samples on X</h3><p>117 matching posts from 106 accounts</p><div class="stack" aria-hidden="true"></div><div class="breakdown"><span>30 critical</span><span>3 mixed</span><span>55 unclear or reporting</span><span>18 label disagreements</span></div><p>One post per account. Two AI passes agreed on 88 labels, including zero solely supportive posts. This small sample carries zero weight. <a href="#methodology">Sampling details ↗</a></p></div></section><section class="below"><div class="row"><h2>Signals &amp; events</h2><label class="select"><select aria-label="Filter by lab" id="filter"><option value="all">All labs</option>'+order.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select>'+icon('down')+'</label></div><div id="feed"></div></section>'
   all('[data-card]').forEach(el=>{
     const k=el.dataset.card
@@ -100,6 +151,7 @@ function timeline(){
       setTimeout(()=>URL.revokeObjectURL(a.href),15000)
     }finally{btn.disabled=false}
   }
+  watchPanel()
   $('#policy').onclick=()=>jump(events.find(e=>e.type==='Policy'))
   $('.stack').innerHTML=['critical','mixed','other','disputed'].map(k=>'<i style="flex:'+breadth.agreement[k]+'"></i>').join('')
   $('#filter').value=filter
@@ -189,14 +241,15 @@ function details(){
 function renderFeed(){
   const isNews=feed==='events'
   const list=isNews?[...events].reverse().filter(e=>filter==='all'||filter===e.id):social.map(([id,title,user,post,text],i)=>({id,title,user,post,text,i,day:new Date(Number((BigInt(post)>>22n)+1288834974657n)).toLocaleDateString('sv-SE',{timeZone:'America/Los_Angeles'})})).filter(e=>filter==='all'||filter===e.id).sort((a,b)=>b.day.localeCompare(a.day))
-  $('#feed').innerHTML=chips([['events','Timeline'],['every','Every Vibe Checks'],['x','Voices on X']],feed,'feed')+'<p class="explainer">'+(feed==='x'?'Grok found contrasting posts on X. Gemini labeled the summaries. These examples carry zero weight. One misleading policy label is omitted.':feed==='every'?'Reviews from Every’s team of AI practitioners. Gemini labeled the summaries. Each review carries zero weight.':'Select a dated event to inspect its score. Dates follow publication and do not imply causation.')+'</p>'
+  $('#feed').innerHTML=chips([['events','Timeline'],['every','Every Vibe Checks'],['x','Voices on X']],feed,'feed')+'<p class="explainer">'+(feed==='x'?'Grok found contrasting posts on X. Gemini labeled the summaries. These examples carry zero weight. One misleading policy label is omitted.':feed==='every'?'Gemini labeled the curated summaries. New headlines use keyword matches. Each review carries zero weight.':'Select a dated event to inspect its score. Dates follow publication and do not imply causation.')+'</p>'
   const shown=feed==='every'?[...events].reverse().filter(e=>e.type.startsWith('Every')&&(filter==='all'||filter===e.id)):list
+  if(feed!=='x')shown.sort((a,b)=>b.day.localeCompare(a.day))
   const news=feed!=='x'
   $('#feed').insertAdjacentHTML('beforeend',shown.slice(0,count).map(e=>{
     const pending=e.day>last.date, tone=(!news && e.post==='2134430555424919837')?null:labels[(news?'e':'x')+e.i]
     const j=idAt(e.day),delta=news&&j>0?change(rows[j][e.id].score,rows[j-1][e.id].score):null
     return '<article class="event '+e.id+'"><time>'+date(e.day)+'</time><span class="badge">'+logo(e.id)+'</span><div><div class="source">'+link(news?e.url:'https://x.com/'+e.user+'/status/'+e.post,news?e.type:'@'+e.user)+(tone?'<span>AI tone · '+tone+'</span>':'')+'</div>'+
-    '<h3>'+(news&&!pending?'<button data-go="'+e.i+'">'+e.title+'</button>':e.title)+'</h3><p>'+e.text+'</p></div>'+(news?(pending?'<small>Awaiting close</small>':'<button class="btn jump" data-go="'+e.i+'" title="View daily change and inputs">'+fmtDiff(delta)+' pts '+icon('arrow',15)+'</button>'):'')+'</article>'
+    '<h3>'+(news&&!pending?'<button data-go="'+e.i+'">'+e.title+'</button>':e.title)+'</h3><p>'+e.text+'</p></div>'+(news?(pending?(e.day>'2026-12-30'?'<small>After series</small>':'<small>Awaiting close</small>'):'<button class="btn jump" data-go="'+e.i+'" title="View daily change and inputs">'+fmtDiff(delta)+' pts '+icon('arrow',15)+'</button>'):'')+'</article>'
   }).join('')+(count<shown.length?'<button class="btn more">Show more ('+(shown.length-count)+') '+icon('down')+'</button>':''))
   all('[data-feed]').forEach(btn=>btn.onclick=()=>{feed=btn.dataset.feed;count=5;renderFeed()})
   all('[data-go]').forEach(btn=>btn.onclick=()=>jump(events[+btn.dataset.go]))
@@ -261,9 +314,10 @@ function methodology(){
   '<h2>Market expectations</h2><p>We use '+link(market,'Kalshi’s year-end 2026 market')+' for the lab leading Arena’s text leaderboard on December 31. Traders price a particular outcome under Arena’s ranking rules. A price of 75.6 contributes 18.9 points to Aura. Other labs can win, so we keep the four prices on their original scale.</p>'+
   '<p>For each KXLLM1-26DEC31 contract, we take the midpoint of the closing YES bid and ask at 10 p.m., 11 p.m. and midnight Pacific. We discard missing or crossed quotes and spreads wider than eight points. We require at least two valid closes and 100 contracts of reported daily volume. We take the median, averaging two if only two survive.</p>'+
   '<p>The thresholds limit the effect of stale or unusually wide quotes. They are design choices. The <a href="#backtest">backtest</a> also tries the last trade. As settlement approaches, the price can dominate changes. This edition ends before settlement and requires a new contract review to continue.</p>'+
-  '<h2>Gaps and revisions</h2><p>The first edition covered June 24 to December 20, 2026. Daily checks run at 8:23 a.m. Pacific through December 31. Scores end with the December 30 close. Each run rechecks the preceding seven published dates. We log revised post counts and sentiment scores. A change above five sentiment points, a revised market input, or incomplete new data holds publication for review. <a href="./data/revisions.json">Revision history</a> · <a href="./data/status.json">Latest close</a>. Each day ends at the next Pacific midnight, including the extra hour when clocks change. When an input fails, the score stays blank. We rank days only when all four scores exist. Exact ties share a rank and drop out of leader tests.</p>'+
+  '<h2>Gaps and revisions</h2><p>The first edition covered June 24 to December 20, 2026. Daily checks run at 8:23 a.m. Pacific with a 12:23 p.m. retry through December 31. Scores end with the December 30 close. Each run rechecks the preceding seven published dates. We log revised post counts and sentiment scores. A change above five sentiment points, a revised market input, or incomplete new data holds publication for review. <a href="./data/revisions.json">Revision history</a> · <a href="./data/status.json">Latest close</a>. Each day ends at the next Pacific midnight, including the extra hour when clocks change. When an input fails, the score stays blank. We rank days only when all four scores exist. Exact ties share a rank and drop out of leader tests.</p>'+
   '<p>LLM Vibes revised its scoring, including neutral treatment in July, classifier changes and a fixed source mix back to September 28. X and Reddit sampling also changed in December. The <a href="#backtest">September 28 window</a> reduces one source of variation. Historical values include revisions and can differ from what readers saw on the day.</p>'+
   '<h2>Why can a lab look unusually strong?</h2><p>LLM Vibes weights each product by its own trailing 28-day mix. Each lab reaches a different audience. Gemini shared Claude’s X search until December 10 and drew around ten relevant X posts per day there. The score measures the tone of sampled reactions. A smaller, enthusiastic audience can outscore a much larger one. A 40-point difference in the year-end market adds another ten Aura points. <a href="#backtest">Inspect the contributions.</a></p>'+
+  '<h2>Hourly observations</h2><p>The '+link(reportUrl,'hourly watch')+' checks the latest completed hour’s Kalshi YES midpoint. Quotes require a trade that hour and a spread of eight points or less. Hourly moves are relative to the published market reading. These observations stay separate from daily scoring. After the market closes, the watch displays daily LLM Vibes sentiment separately until a new market is reviewed. The watch checks '+link('https://every.to/vibe-check','Every’s series')+' and its public RSS feed for new reviews. Single-lab keyword matches appear on the timeline with a link. Machine-matched headlines carry zero weight and stay outside the editorial backtest.</p>'+
   '<h2>Reviews, news and X</h2><p>The timeline marks selected publication dates from '+link('https://every.to/vibe-check','Every’s Vibe Checks')+', lab announcements and market reporting. Each links to the source. Grok searched X for contrasting examples. We paraphrased those reported views and linked the returned posts for inspection. We checked the ten post IDs and author handles directly on X. Summaries and model labels can still misread a view.</p>'+
   '<p>Gemini Decision 2 labeled each summary as positive, negative, mixed or neutral. Labels reflect the summary alone. We hid one negative X label because the author supported the restriction while questioning the lab’s own access. The original label is in the download. The curated posts and reviews carry zero weight, avoiding a second vote for X. A coincident move cannot establish what caused it.</p>'+
   '<h2>The Anthropic case study</h2><p>We searched English-language X posts for Anthropic or Claude alongside pretraining, pre-training or pre training, excluding retweets. X returned 40 results per query. The post timestamps put them in brief windows between 10:49 p.m. and midnight Pacific on December 18, 19 and 20. Those timestamps differed from the requested date filters, so we used the actual times.</p>'+
@@ -282,3 +336,6 @@ function route(){
 }
 window.addEventListener('hashchange',route)
 route()
+
+refreshWatch()
+setInterval(()=>{if(!document.hidden)refreshWatch()},15*60*1000)

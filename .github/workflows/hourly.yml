@@ -1,0 +1,42 @@
+name: Aura hourly watch
+on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: aura-hourly
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.repository == 'timkosters/aura-index' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Load prior public observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/timkosters/aura-index/contents/watch.json?ref=codex/hourly' > "$RUNNER_TEMP/source.json"
+          jq -er .content "$RUNNER_TEMP/source.json" | base64 --decode > "$RUNNER_TEMP/previous.json"
+      - name: Read public data and test the collector
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_watch.py'
+          python3 -B scripts/watch.py --previous "$RUNNER_TEMP/previous.json" --out "$RUNNER_TEMP/watch.json"
+      - name: Publish just the report on its own branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n --arg content "$(base64 -w0 "$RUNNER_TEMP/watch.json")" --arg sha "$(jq -er .sha "$RUNNER_TEMP/source.json")" \
+            '{message:"Refresh public hourly observations",branch:"codex/hourly",content:$content,sha:$sha}' |
+            gh api --method PUT repos/timkosters/aura-index/contents/watch.json --input - --jq .commit.sha
+          gh api 'repos/timkosters/aura-index/contents/watch.json?ref=codex/hourly' --jq .content | base64 --decode | cmp "$RUNNER_TEMP/watch.json" -
+          jq '{hour,issues,marketClosed, count:(.markets|length)}' "$RUNNER_TEMP/watch.json" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.issues|length==0' "$RUNNER_TEMP/watch.json"

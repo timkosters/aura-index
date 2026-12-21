@@ -1,8 +1,8 @@
 name: Aura daily close
 on:
   schedule:
-    # 08:23 Pacific in December. The last complete date is Dec 30.
-    - cron: '23 16 21-31 12 *'
+    # 08:23 Pacific in December with a 12:23 retry. The last complete date is Dec 30.
+    - cron: '23 16,20 21-31 12 *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -35,6 +35,10 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" != push && "$(TZ=America/Los_Angeles date +%F)" > 2026-12-31 ]]; then
             echo "Contract review required. No data collection or publication." >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == schedule && "$(jq -r .through docs/data/status.json)" == "$(TZ=America/Los_Angeles date -d yesterday +%F)" ]] &&
+               curl -fsS --max-time 15 https://labauraindex.com/data/status.json | cmp -s docs/data/status.json -; then
+            echo "Daily close already recorded" >> "$GITHUB_STEP_SUMMARY"
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"

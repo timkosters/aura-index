@@ -196,3 +196,14 @@ footer.wrap{font-size:12px;flex-wrap:wrap;margin-top:34px}
 @media(max-width:780px){.case{grid-template-columns:1fr;gap:20px;padding:18px}.sample{border:0;border-top:1px solid var(--line);padding:18px 0 0}.case h2{font-size:21px}}
 
 @media(max-width:480px){#period .chips button{padding:0 7px;font-size:11px}}
+#watch{margin-top:22px;padding:25px 27px}
+#watch small,#watch .explain{color:var(--muted);font-size:12px}
+#watch p{margin-top:8px;font-size:13px}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0;gap:12px}
+.meters>div{background:color-mix(in srgb,var(--c) 5%,var(--bg));display:flex;align-items:center;gap:8px;border-radius:10px;padding:13px}
+.meters .logo{height:18px;width:18px}.meters b{margin-left:auto;font-weight:575}
+#watch .pos{color:var(--positive)}#watch .neg{color:var(--negative)}
+.reviews{border-top:1px solid var(--line);padding-top:15px;display:flex;flex-direction:column;align-items:start;gap:6px;font-size:13px}
+.reviews span{color:var(--muted);font-size:12px}
+@media(max-width:1000px){.meters{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){#watch{padding:16px}#watch h2{font-size:18px}#watch .row{flex-wrap:wrap;gap:6px}.meters{grid-template-columns:1fr;gap:5px}.meters>div{padding:9px 12px}}
