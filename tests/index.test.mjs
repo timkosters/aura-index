@@ -5,7 +5,16 @@ import {build,labs,leader,signals,blend,audit,fixedMix,eventTest} from '../docs/
 import {plot} from '../docs/plot.mjs'
 const get=f=>readFileSync(new URL('../docs/data/'+f,import.meta.url),'utf8')
 const read=f=>JSON.parse(get(f+'.json'))
-const raw=read('daily'),rows=build(raw),events=read('events'),{labels}=read('labels')
+// Reconstruct and test the release edition separately from the current data.
+import {report} from '../scripts/status.mjs'
+const live=read('daily'),changes=read('revisions')
+const original=structuredClone(live)
+for(const edition of changes.slice().reverse())for(const c of edition.changes.slice().reverse()){
+  const prior=original.find(d=>d.date===c.date)[c.lab]
+  assert.deepEqual({sentiment:prior.sentiment,eligible:prior.eligible},c.revised)
+  Object.assign(prior,c.previous)
+}
+const raw=original.slice(0,180),rows=build(raw),events=read('events'),{labels}=read('labels')
 test('2026 data, quoted bounds and omissions',()=>{
   assert.equal(rows.length,180)
   assert.equal(rows[0].date,'2026-06-24')
@@ -51,10 +60,10 @@ test('seven-day horizon, revisions and full backtest',()=>{
   for(const [period,expected] of [[rows,[171,142,84,81]],[rows.filter(r=>r.date>=fixedMix),[83,68,56,50]]]){
     const a=audit(period)
     assert.deepEqual([a.base,a.tests,a.hits,a.baseline],expected)
-    assert.deepEqual(a,read('backtest')[period[0].date]['25'])
+    assert.deepEqual(audit(build(live).filter(r=>r.date>=period[0].date)),read('backtest')[period[0].date]['25'])
     assert.equal(audit(period.slice(0,7)).tests,0)
   }
-  assert.equal(get('aura.csv').trim().split('\n').length,721)
+  assert.equal(get('aura.csv').trim().split('\n').length,1+4*live.length)
   assert.equal(audit(rows,25,true).same,170)
 })
 test('editorial sources and separate breadth study',()=>{
@@ -78,4 +87,29 @@ test('chart handles all ranges, signals, gaps and small screens',()=>{
     assert.equal(g.idx(g.x(len-1)),len-1)
     assert.equal(g.idx(g.x(0)),0)
   }
+})
+
+test('live publication and attribution',()=>{
+  const status=read('status')
+  assert.deepEqual(status,report(live,changes))
+  assert.ok(status.complete)
+  assert.equal(status.through,read('backtest').through)
+  assert.ok(status.through<=status.finalClose)
+  const data=build(live)
+  for(const row of data.slice(179))for(const k of labs){
+    const v=row[k]
+    assert.ok(Number.isFinite(v.score))
+    assert.ok(Math.abs(v.score-.75*v.sentiment-.25*v.market)<1e-6)
+  }
+  for(const k of labs)for(const period of ['daily','weekly']){
+    const m=status[period][k]
+    if(m)assert.ok(Math.abs(m.points-m.sentimentPoints-m.marketPoints)<1e-6)
+  }
+  const csv=get('aura.csv').trim().split('\n').slice(1)
+  csv.forEach((line,i)=>{
+    const [date,lab,score]=line.split(',')
+    assert.equal(date,data[Math.floor(i/4)].date)
+    assert.equal(lab,labs[i%4])
+    assert.equal(score,String(data[Math.floor(i/4)][lab].score??''))
+  })
 })

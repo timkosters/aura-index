@@ -14,3 +14,5 @@ for(const period of [rows,rows.filter(r=>r.date>=fixedMix)]) {
   stats[period[0].date]=Object.fromEntries([0,10,20,25,33,50,100,'trade'].map(w=>[w,audit(period,w==='trade'?25:w,w==='trade')]))
 }
 writeFileSync(file('backtest.json'),JSON.stringify(stats,null,2)+'\n')
+import {report} from './status.mjs'
+writeFileSync(file('status.json'),JSON.stringify(report(raw,get('revisions')),null,2)+'\n')

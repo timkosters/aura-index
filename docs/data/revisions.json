@@ -1,0 +1,67 @@
+[
+  {
+    "observedPT": "2026-12-21T13:41:08-08:00",
+    "changes": [
+      {
+        "date": "2026-12-19",
+        "lab": "claude",
+        "previous": {
+          "sentiment": 47,
+          "eligible": 180
+        },
+        "revised": {
+          "sentiment": 47,
+          "eligible": 181
+        }
+      },
+      {
+        "date": "2026-12-19",
+        "lab": "grok",
+        "previous": {
+          "sentiment": 47,
+          "eligible": 59
+        },
+        "revised": {
+          "sentiment": 47,
+          "eligible": 70
+        }
+      },
+      {
+        "date": "2026-12-20",
+        "lab": "chatgpt",
+        "previous": {
+          "sentiment": 58,
+          "eligible": 85
+        },
+        "revised": {
+          "sentiment": 60,
+          "eligible": 97
+        }
+      },
+      {
+        "date": "2026-12-20",
+        "lab": "claude",
+        "previous": {
+          "sentiment": 46,
+          "eligible": 167
+        },
+        "revised": {
+          "sentiment": 45,
+          "eligible": 169
+        }
+      },
+      {
+        "date": "2026-12-20",
+        "lab": "gemini",
+        "previous": {
+          "sentiment": 73,
+          "eligible": 46
+        },
+        "revised": {
+          "sentiment": 73,
+          "eligible": 58
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,88 @@
+name: Aura daily close
+on:
+  schedule:
+    # 08:23 Pacific in December. The last complete date is Dec 30.
+    - cron: '23 16 21-31 12 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/daily.yml'
+
+permissions: {}
+concurrency:
+  group: aura-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'timkosters/aura-index' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.window.outputs.publish }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check settlement window
+        id: window
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != push && "$(TZ=America/Los_Angeles date +%F)" > 2026-12-31 ]]; then
+            echo "Contract review required. No data collection or publication." >> "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Collect completed Pacific days
+        if: steps.window.outputs.publish == 'true' && github.event_name != 'push'
+        run: python3 -B scripts/daily.py
+      - name: Check inputs, scores and backtest
+        if: steps.window.outputs.publish == 'true'
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_*.py'
+          node scripts/export.mjs
+          node --test
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || ! git diff --quiet -- docs/data/daily.json; then
+            node scripts/preview.mjs
+          fi
+          test -f docs/assets/preview.png
+          test "$(cat docs/CNAME)" = "labauraindex.com"
+          echo "Validated through $(jq -r .through docs/data/status.json) PT." >> "$GITHUB_STEP_SUMMARY"
+      - name: Save only validated outputs
+        if: steps.window.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/data/{daily.json,aura.csv,revisions.json,status.json,backtest.json} docs/assets/preview.png
+          git diff --exit-code
+          test "$(gh api repos/timkosters/aura-index/commits/main --jq .sha)" = "$GITHUB_SHA"
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh checked Aura Index observations"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: steps.window.outputs.publish == 'true'
+        with:
+          path: docs
+
+  deploy:
+    if: needs.build.outputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish validated files
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

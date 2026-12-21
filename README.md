@@ -1,8 +1,8 @@
 # Aura Index
 
-[Explore the index](https://timkosters.github.io/aura-index/) · [Methodology](https://timkosters.github.io/aura-index/#methodology) · [Backtest](https://timkosters.github.io/aura-index/#backtest) · [CSV](docs/data/aura.csv)
+[Explore the index](https://labauraindex.com/) · [Methodology](https://labauraindex.com/#methodology) · [Backtest](https://labauraindex.com/#backtest) · [CSV](docs/data/aura.csv)
 
-Aura pairs daily online sentiment about ChatGPT, Claude, Gemini and Grok with market expectations for their labs. This research snapshot covers June 24 through December 20, 2026, Pacific time. Events through December 21 include two entries awaiting a completed day. Refreshes are manual.
+Aura pairs daily online sentiment about ChatGPT, Claude, Gemini and Grok with market expectations for their labs. The first release covers June 24 through December 20, 2026, Pacific time. [Latest close](docs/data/status.json) · [Refresh runs](https://github.com/timkosters/aura-index/actions/workflows/daily.yml) · [Revisions](docs/data/revisions.json)
 
 ![Four daily Aura series over the last 30 days](docs/assets/preview.png)
 
@@ -20,18 +20,26 @@ Open http://127.0.0.1:8000/ and select any chart date to see its inputs. The dow
 
 ## Reproduce the score
 
-The [scoring module](docs/index.mjs) runs unchanged in the client and the exporter. The [frozen aggregates](docs/data/daily.json) are sufficient to reproduce [daily scores](docs/data/aura.csv) and [diagnostics](docs/data/backtest.json) offline.
+The [scoring module](docs/index.mjs) runs unchanged in the client and the exporter. The [published aggregates](docs/data/daily.json) are sufficient to reproduce [daily scores](docs/data/aura.csv) and [diagnostics](docs/data/backtest.json) offline.
 
 1. Use the [LLM Vibes](https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment) daily product score, including upstream smoothing and any historical revisions. Require measured status, a valid score and at least five eligible posts.
 2. Use the [Kalshi year-end Arena contract](https://kalshi.com/markets/kxllm1/best-ai-at-the-end-of-2026-arena-ai/kxllm1-26dec31) for each lab. The suffixes in product order are OAI, A, GOOG and XAI. Use percentage points. Require at least 100 reported contracts per day. Take the median YES midpoint across hourly closes at 22:00, 23:00 and the next 00:00 Pacific, requiring at least two valid observations. Average two. Exclude crossed, missing and out-of-range quotes and spreads above eight points. Keep the prices as quoted since other labs can also win.
 3. Compute 0.75 × sentiment + 0.25 × price. Leave missing values blank. These weights and filters are editorial choices. The output is a descriptive proxy. Online posts overrepresent certain groups and traders forecast a specific ranking. Both inputs may reflect the same news.
 4. Rank by unrounded score. A complete ranking requires all four labs. The leader tests also require a unique winner. Compare alternative weights on paired dates only. A zero-weight component can be absent. A switch requires consecutive dates. Count a seven-day hit if the current leader leads sentiment seven calendar days later. The baseline carries the current sentiment leader forward on the same dates. These overlapping periods and revised inputs limit inferences. Repeat from September 28, when the upstream source mix became more comparable.
 
-The December 21 collection contains 710 scores from 720 product-days. The 25% mix matches the next week's sentiment leader on 84 of 142 eligible dates versus 81 for sentiment alone. The September 28 window yields 56 versus 50 over 68 dates. Neither comparison establishes population-level sentiment or a reliable forecasting advantage.
+The [original release](https://github.com/timkosters/aura-index/releases/tag/v0.1.0) contains 710 scores from 720 product-days. The 25% mix matches the next week's sentiment leader on 84 of 142 eligible dates versus 81 for sentiment alone. The September 28 window yields 56 versus 50 over 68 dates. Neither comparison establishes population-level sentiment or a reliable forecasting advantage.
 
 ## Provenance and refresh
 
-[Collection code](scripts/snapshot.py) requests the anonymous public RPCs used by the [LLM Vibes client](https://github.com/dkships/llm-moods/tree/0a9be34dad2959fe486ae58360f4c6b372800114) and hourly Kalshi candlesticks. With authorized public client access, set VIBES_PUBLIC_ANON_KEY in your environment and run `python3 scripts/snapshot.py --through 2026-12-20` in a disposable checkout. The published snapshot has already been checked against a fresh fetch. Revisions may change future runs. Inspect the diff before updating versioned data. The script stops before contract settlement. New releases need a reviewed contract, dates, case study, tests and social preview. No keys are needed to serve the site.
+[Collection code](scripts/snapshot.py) requests the anonymous public RPCs used by the [LLM Vibes client](https://github.com/dkships/llm-moods/tree/0a9be34dad2959fe486ae58360f4c6b372800114) and hourly Kalshi candlesticks. With authorized public client access, set VIBES_PUBLIC_ANON_KEY in your environment and run `python3 scripts/snapshot.py --through 2026-12-20` in a disposable checkout. Source revisions may change future runs. No keys are needed to serve the site.
+
+### Daily operation
+
+The [daily workflow](.github/workflows/daily.yml) runs at 16:23 UTC (8:23 a.m. Pacific in December). It checks the last seven published days plus any missing completed days. The final automatic close is December 30. The settlement guard blocks subsequent collection until the contract is reviewed. A manual workflow run retries a missed refresh. A push of reviewed code deploys the checked files without refreshing the sources.
+
+Run `python3 -B scripts/daily.py`, then the exporter and both test suites (`node --test` and `python3 -B -m unittest discover -s tests`). The daily collector uses the upstream anonymous client configuration at a pinned commit and checks its digest. GitHub's ephemeral workflow token saves validated output and deploys Pages. The public report contains the close, sample sizes, price, score, change by component and review flags. The [chart renderer](scripts/preview.mjs) uses Chrome via CHROME_BIN or google-chrome. The release tag preserves the original chart and history.
+
+Automatic publication requires measured daily scores with full classification coverage, valid calendar dates, four labs and valid quotes. Changes in the overlapping days are logged for eligible counts and sentiment. A previously published sentiment revision exceeding five points or a changed market input triggers manual review. A failed run leaves the prior site online. The first edition’s gaps remain visible. A leader switch, a move of five points in a day or ten in a week merits editorial review. Event annotations and X analysis remain separate from numerical publication.
 
 [Events](docs/data/events.json) include paraphrases and original source links. An omitted type denotes an Every Vibe Check. [X examples](docs/data/reactions.json) were selected through Grok X search and matched against the original post IDs and authors. They illustrate contrasting experiences. Neither set gets a vote in Aura. [Gemini Decision 2 labels](docs/data/labels.json) apply to the summaries, with zero-based e and x indices. The view suppresses the x9 tone chip because it mischaracterizes a qualified endorsement. The Every direction check keeps positive and negative labels with scores on publication day minus one and day plus three. A flat change counts as a miss. Only four reviews qualify in the full window.
 

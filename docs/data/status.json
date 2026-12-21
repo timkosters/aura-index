@@ -1,0 +1,101 @@
+{
+  "through": "2026-12-20",
+  "timeZone": "America/Los_Angeles",
+  "finalClose": "2026-12-30",
+  "contract": "KXLLM1-26DEC31",
+  "weights": {
+    "sentiment": 0.75,
+    "market": 0.25
+  },
+  "complete": true,
+  "leader": "chatgpt",
+  "priorLeader": "chatgpt",
+  "leaderChanged": false,
+  "alerts": [
+    "chatgpt",
+    "gemini"
+  ],
+  "current": {
+    "chatgpt": {
+      "sentiment": 60,
+      "market": 75.6,
+      "trade": 77.5,
+      "score": 63.9,
+      "eligible": 97,
+      "quality": "measured",
+      "coverage": 1
+    },
+    "claude": {
+      "sentiment": 45,
+      "market": 14.4,
+      "trade": 14,
+      "score": 37.35,
+      "eligible": 169,
+      "quality": "measured",
+      "coverage": 1
+    },
+    "gemini": {
+      "sentiment": 73,
+      "market": 7.35,
+      "trade": 6,
+      "score": 56.5875,
+      "eligible": 58,
+      "quality": "measured",
+      "coverage": 1
+    },
+    "grok": {
+      "sentiment": 46,
+      "market": 0.55,
+      "trade": 0.5,
+      "score": 34.6375,
+      "eligible": 30,
+      "quality": "measured",
+      "coverage": 1
+    }
+  },
+  "daily": {
+    "chatgpt": {
+      "points": 2.8125,
+      "sentimentPoints": 3,
+      "marketPoints": -0.1875
+    },
+    "claude": {
+      "points": -1.9125,
+      "sentimentPoints": -1.5,
+      "marketPoints": -0.4125
+    },
+    "gemini": {
+      "points": 1.2875,
+      "sentimentPoints": 0.75,
+      "marketPoints": 0.5375
+    },
+    "grok": {
+      "points": -0.75,
+      "sentimentPoints": -0.75,
+      "marketPoints": 0
+    }
+  },
+  "weekly": {
+    "chatgpt": {
+      "points": 13.1625,
+      "sentimentPoints": -4.5,
+      "marketPoints": 17.6625
+    },
+    "claude": {
+      "points": -6.35,
+      "sentimentPoints": -8.25,
+      "marketPoints": 1.9
+    },
+    "gemini": {
+      "points": -21.35,
+      "sentimentPoints": -1.5,
+      "marketPoints": -19.85
+    },
+    "grok": {
+      "points": -3.025,
+      "sentimentPoints": -3,
+      "marketPoints": -0.025
+    }
+  },
+  "lastRevision": "2026-12-21T13:41:08-08:00"
+}

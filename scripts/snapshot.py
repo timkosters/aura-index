@@ -31,10 +31,10 @@ def request(url,payload=None):
 def midnight(date):
     return dt.datetime.combine(date,dt.time(),PT)
 
-def raw(slug,last):
+def raw(slug,last,first=START):
     model=request(HISTORY+'get_public_model_by_slug',{'p_slug':slug})[0]
     end=midnight(last+DAY)
-    start=midnight(START)
+    start=midnight(first)
     history=request(HISTORY+'get_public_vibes_history',dict(p_model_id=model['id'],p_period='daily',
         p_since=start.isoformat(),p_until=(end-dt.timedelta(seconds=1)).isoformat(),p_limit=240))
     ticker=SERIES+TICKERS[slug]
