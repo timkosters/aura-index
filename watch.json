@@ -1,0 +1,58 @@
+{
+  "checkedAt": "2026-12-21T21:54:48+00:00",
+  "hour": "2026-12-21T21:00:00+00:00",
+  "contract": "KXLLM1-26DEC31",
+  "marketClosed": false,
+  "markets": {
+    "chatgpt": {
+      "mid": 59.8,
+      "bid": 59.7,
+      "ask": 59.9,
+      "volume": 73151.05
+    },
+    "claude": {
+      "mid": 35.25,
+      "bid": 34.7,
+      "ask": 35.8,
+      "volume": 107078.77
+    },
+    "gemini": {
+      "mid": 5.3,
+      "bid": 4.9,
+      "ask": 5.7,
+      "volume": 17098.6
+    },
+    "grok": {
+      "mid": 0.55,
+      "bid": 0.5,
+      "ask": 0.6,
+      "volume": 3589.76
+    }
+  },
+  "issues": [],
+  "seriesRead": [
+    "/vibe-check/gpt-6-3",
+    "/vibe-check/mini-vibe-check-four-new-geminis-when-should-you-pick-neon",
+    "/vibe-check/vibe-check-anthropic-s-new-opus-closes-in-on-fable",
+    "/vibe-check/vibe-check-dia-update",
+    "/vibe-check/vibe-check-open-ai-skydive"
+  ],
+  "reviews": [
+    {
+      "date": "2026-12-21",
+      "title": "Vibe Check: Anthropic’s New Opus Closes In on Fable",
+      "url": "https://every.to/vibe-check/vibe-check-anthropic-s-new-opus-closes-in-on-fable",
+      "labs": [
+        "claude"
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Mini-Vibe Check: Gemini Helium Is Light on Cost, Heavy on Follow-up",
+      "url": "https://every.to/context-window/gemini-helium-is-light-on-cost-heavy-on-follow-up",
+      "labs": [
+        "gemini"
+      ]
+    }
+  ]
+}
