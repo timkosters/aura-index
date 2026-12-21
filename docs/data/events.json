@@ -1,0 +1,23 @@
+[
+["07-12","grok","Grok 4.5","Every’s testers highlighted speed, low cost and follow-through on coding tasks with several steps.","https://every.to/context-window/from-doing-to-tending"],
+["07-24","claude","Claude Opus 5","Early tests surfaced unfinished tasks and compatibility issues with existing plugins.","https://every.to/vibe-check/opus-5"],
+["08-05","chatgpt","ChatGPT Voice","Every’s staff tried outlining articles, directing agents and debugging by voice.","https://every.to/context-window/mini-vibe-check-chatgpt-voice-mode"],
+["09-01","claude","Claude Fable 5.1","Testers found the model easier to talk to and saw it sustain coding projects over several days.","https://every.to/vibe-check/fable-5-1-vibe-check"],
+["09-03","chatgpt","GPT-6 Astra","Writing and design stood out. The team still preferred Fable for product judgment.","https://every.to/vibe-check/gpt-6-astra-vibe-check"],
+["09-22","claude","Claude Opus 5.5","Several Codex users switched back to Claude. Opus approached Fable’s capabilities at a lower token price.","https://every.to/vibe-check/vibe-check-opus-5-5-is-pulling-our-codex-converts-back-to-claude"],
+["09-24","grok","Grok 4.7","Grok left early assignments unfinished. One designer returned after improvements, while others stayed skeptical.","https://every.to/context-window/why-evals-are-so-hot-right-now"],
+["09-29","chatgpt","ChatGPT Dots","A proactive agent spotted a travel conflict in Slack before the trip appeared on a calendar.","https://every.to/vibe-check/vibe-check-dots-always-on-agents-in-chatgpt"],
+["10-13","gemini","Gemini 4 Argon","Google felt competitive again to Every’s testers, who still wanted better tools around the model.","https://every.to/vibe-check/vc-gemini-4-argon-puts-google-back-on-the-frontier"],
+["10-21","claude","Claude Duet","After testing Duet, Dan Shipper reported splitting his time roughly evenly between ChatGPT and Claude.","https://every.to/vibe-check/vibe-check-duet-anthropic-s-always-on-agent"],
+["11-09","claude","Claude Fable 5.2","An engineer at Every used the model to get a video editor running in three days.","https://every.to/vibe-check/fable-5-2"],
+["11-10","gemini","Gemini 4 Carbon","Coding improved faster than the model’s judgment about when to stop working.","https://every.to/vibe-check/vibe-check-gemini-4-carbon-doesn-t-know-when-to-stop"],
+["11-17","chatgpt","GPT-6.2 Astra and Sol","Well-defined tasks went smoothly. Broader assignments still required supervision.","https://every.to/vibe-check/vibe-check-gpt-6-2-astra-and-sol-leave-us-wanting-more"],
+["11-20","gemini","Gemini 4 Neon","Every favored Neon for work they could steer, Hydrogen for cost and Carbon for long builds.","https://every.to/vibe-check/mini-vibe-check-four-new-geminis-when-should-you-pick-neon"],
+["12-11","chatgpt","GPT-6.3 Astra","Every liked the faster coding, writing and 3D work. Most testers still preferred Claude for long, unattended projects.","https://every.to/vibe-check/gpt-6-3"],
+["12-14","chatgpt","ChatGPT Skydive","Testers directed tasks on a Mac by voice and changed instructions while the agent worked.","https://every.to/vibe-check/vibe-check-open-ai-skydive"],
+["12-15","chatgpt","Astra reaches the top of Arena","GPT-6.3 Astra took the lead on the text leaderboard that determines the Kalshi contract. Market prices moved sharply.","https://news.kalshi.com/p/best-ai-odds-openai-s-chatgpt-passes-anthropic-s-claude-and-google-s-gemini","Market"],
+["12-18","claude","Anthropic limits pretraining help","Anthropic announced that the next Opus would restrict help with pretraining language models. Its internal research models were exempt.","https://www.anthropic.com/news/expanding-safeguards-ai-research","Policy"],
+["12-20","gemini","Gemini Helium","Every built games and 3D scenes at low cost. Getting the interface design right took extra prompting.","https://every.to/context-window/gemini-helium-is-light-on-cost-heavy-on-follow-up"],
+["12-21","claude","Claude Opus 5.6","Three of seven testers switched to Opus for daily work after four days of testing. Some still had concerns about its writing.","https://every.to/vibe-check/vibe-check-anthropic-s-new-opus-closes-in-on-fable"],
+["12-21","claude","Opus 5.6 and Sonnet 5.6 launch","Anthropic released its two new models and introduced the previously announced pretraining restrictions in Opus.","https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6","Launch"]
+]

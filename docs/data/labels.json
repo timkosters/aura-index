@@ -1,0 +1,40 @@
+{
+  "model": "gemini-decision-2",
+  "prompt": "Classify only the evaluative stance expressed in line {id} toward the AI model or lab discussed. Ignore other lines.",
+  "criteria": {
+    "positive": "Clearly favorable with no material criticism",
+    "mixed": "Meaningful praise and criticism together",
+    "negative": "Clear criticism with no material praise",
+    "neutral": "No clear evaluative stance"
+  },
+  "labels": {
+    "e0": "positive",
+    "e1": "negative",
+    "e10": "neutral",
+    "e11": "mixed",
+    "e12": "mixed",
+    "e13": "positive",
+    "e14": "mixed",
+    "e15": "neutral",
+    "e18": "mixed",
+    "e19": "mixed",
+    "e2": "neutral",
+    "e3": "positive",
+    "e4": "mixed",
+    "e5": "positive",
+    "e6": "mixed",
+    "e7": "neutral",
+    "e8": "mixed",
+    "e9": "neutral",
+    "x0": "positive",
+    "x1": "mixed",
+    "x2": "positive",
+    "x3": "negative",
+    "x4": "mixed",
+    "x5": "mixed",
+    "x6": "mixed",
+    "x7": "negative",
+    "x8": "negative",
+    "x9": "negative"
+  }
+}

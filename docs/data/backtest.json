@@ -1,0 +1,297 @@
+{
+  "through": "2026-12-20",
+  "every": [
+    {
+      "date": "2026-07-24",
+      "id": "claude",
+      "title": "Claude Opus 5",
+      "sign": "negative",
+      "change": -7.3625,
+      "match": true
+    },
+    {
+      "date": "2026-09-01",
+      "id": "claude",
+      "title": "Claude Fable 5.1",
+      "sign": "positive",
+      "change": -0.125,
+      "match": false
+    },
+    {
+      "date": "2026-09-22",
+      "id": "claude",
+      "title": "Claude Opus 5.5",
+      "sign": "positive",
+      "change": 21.775,
+      "match": true
+    },
+    {
+      "date": "2026-11-20",
+      "id": "gemini",
+      "title": "Gemini 4 Neon",
+      "sign": "positive",
+      "change": -2.6625,
+      "match": false
+    }
+  ],
+  "2026-06-24": {
+    "0": {
+      "base": 171,
+      "paired": 160,
+      "same": 113,
+      "wins": {
+        "chatgpt": 28,
+        "claude": 48,
+        "gemini": 71,
+        "grok": 19
+      },
+      "switches": 45,
+      "adjacent": 152,
+      "tests": 142,
+      "hits": 81,
+      "baseline": 81
+    },
+    "10": {
+      "base": 171,
+      "paired": 171,
+      "same": 139,
+      "wins": {
+        "chatgpt": 23,
+        "claude": 67,
+        "gemini": 67,
+        "grok": 14
+      },
+      "switches": 44,
+      "adjacent": 162,
+      "tests": 142,
+      "hits": 79,
+      "baseline": 81
+    },
+    "20": {
+      "base": 171,
+      "paired": 171,
+      "same": 161,
+      "wins": {
+        "chatgpt": 24,
+        "claude": 85,
+        "gemini": 54,
+        "grok": 8
+      },
+      "switches": 32,
+      "adjacent": 162,
+      "tests": 142,
+      "hits": 81,
+      "baseline": 81
+    },
+    "25": {
+      "base": 171,
+      "paired": 171,
+      "same": 171,
+      "wins": {
+        "chatgpt": 22,
+        "claude": 89,
+        "gemini": 52,
+        "grok": 8
+      },
+      "switches": 27,
+      "adjacent": 162,
+      "tests": 142,
+      "hits": 84,
+      "baseline": 81
+    },
+    "33": {
+      "base": 171,
+      "paired": 171,
+      "same": 156,
+      "wins": {
+        "chatgpt": 15,
+        "claude": 102,
+        "gemini": 47,
+        "grok": 7
+      },
+      "switches": 24,
+      "adjacent": 162,
+      "tests": 142,
+      "hits": 83,
+      "baseline": 81
+    },
+    "50": {
+      "base": 171,
+      "paired": 171,
+      "same": 139,
+      "wins": {
+        "chatgpt": 6,
+        "claude": 116,
+        "gemini": 49,
+        "grok": 0
+      },
+      "switches": 6,
+      "adjacent": 162,
+      "tests": 142,
+      "hits": 78,
+      "baseline": 81
+    },
+    "100": {
+      "base": 171,
+      "paired": 171,
+      "same": 137,
+      "wins": {
+        "chatgpt": 6,
+        "claude": 121,
+        "gemini": 47,
+        "grok": 0
+      },
+      "switches": 2,
+      "adjacent": 167,
+      "tests": 142,
+      "hits": 80,
+      "baseline": 81
+    },
+    "trade": {
+      "base": 171,
+      "paired": 170,
+      "same": 170,
+      "wins": {
+        "chatgpt": 23,
+        "claude": 91,
+        "gemini": 52,
+        "grok": 10
+      },
+      "switches": 27,
+      "adjacent": 172,
+      "tests": 142,
+      "hits": 84,
+      "baseline": 81
+    }
+  },
+  "2026-09-28": {
+    "0": {
+      "base": 83,
+      "paired": 78,
+      "same": 60,
+      "wins": {
+        "chatgpt": 3,
+        "claude": 21,
+        "gemini": 55,
+        "grok": 0
+      },
+      "switches": 17,
+      "adjacent": 73,
+      "tests": 68,
+      "hits": 50,
+      "baseline": 50
+    },
+    "10": {
+      "base": 83,
+      "paired": 83,
+      "same": 69,
+      "wins": {
+        "chatgpt": 0,
+        "claude": 25,
+        "gemini": 58,
+        "grok": 0
+      },
+      "switches": 17,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 52,
+      "baseline": 50
+    },
+    "20": {
+      "base": 83,
+      "paired": 83,
+      "same": 79,
+      "wins": {
+        "chatgpt": 3,
+        "claude": 32,
+        "gemini": 48,
+        "grok": 0
+      },
+      "switches": 10,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 54,
+      "baseline": 50
+    },
+    "25": {
+      "base": 83,
+      "paired": 83,
+      "same": 83,
+      "wins": {
+        "chatgpt": 5,
+        "claude": 30,
+        "gemini": 48,
+        "grok": 0
+      },
+      "switches": 8,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 56,
+      "baseline": 50
+    },
+    "33": {
+      "base": 83,
+      "paired": 83,
+      "same": 82,
+      "wins": {
+        "chatgpt": 6,
+        "claude": 30,
+        "gemini": 47,
+        "grok": 0
+      },
+      "switches": 8,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 56,
+      "baseline": 50
+    },
+    "50": {
+      "base": 83,
+      "paired": 83,
+      "same": 80,
+      "wins": {
+        "chatgpt": 6,
+        "claude": 28,
+        "gemini": 49,
+        "grok": 0
+      },
+      "switches": 6,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 56,
+      "baseline": 50
+    },
+    "100": {
+      "base": 83,
+      "paired": 83,
+      "same": 78,
+      "wins": {
+        "chatgpt": 6,
+        "claude": 30,
+        "gemini": 47,
+        "grok": 0
+      },
+      "switches": 2,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 58,
+      "baseline": 50
+    },
+    "trade": {
+      "base": 83,
+      "paired": 82,
+      "same": 82,
+      "wins": {
+        "chatgpt": 5,
+        "claude": 30,
+        "gemini": 48,
+        "grok": 0
+      },
+      "switches": 7,
+      "adjacent": 81,
+      "tests": 68,
+      "hits": 56,
+      "baseline": 50
+    }
+  }
+}
