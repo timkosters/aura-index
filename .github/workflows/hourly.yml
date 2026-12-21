@@ -1,7 +1,7 @@
 name: Aura hourly watch
 on:
   schedule:
-    - cron: '11 * * * *'
+    - cron: '11,47 * * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -21,16 +21,24 @@ jobs:
         with:
           persist-credentials: false
       - name: Load prior public observations
+        id: prior
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api 'repos/timkosters/aura-index/contents/watch.json?ref=codex/hourly' > "$RUNNER_TEMP/source.json"
           jq -er .content "$RUNNER_TEMP/source.json" | base64 --decode > "$RUNNER_TEMP/previous.json"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+             jq -e --arg hour "$(date -u +%Y-%m-%dT%H:00:00+00:00)" '.hour==$hour and .issues==[]' "$RUNNER_TEMP/previous.json"; then
+            echo "Latest hour is healthy. No retry needed." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Read public data and test the collector
+        if: steps.prior.outputs.skip != 'true'
         run: |
           python3 -B -m unittest discover -s tests -p 'test_watch.py'
           python3 -B scripts/watch.py --previous "$RUNNER_TEMP/previous.json" --out "$RUNNER_TEMP/watch.json"
       - name: Publish just the report on its own branch
+        if: steps.prior.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
