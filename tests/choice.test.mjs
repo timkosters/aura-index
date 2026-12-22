@@ -24,7 +24,8 @@ test('one per author and repeated text, then three per lab and discussion',()=>{
 test('exact term, time boundaries, missing and truncated search pages fail closed',async()=>{
   assert.equal(bounds('2026-11-01')[1]-bounds('2026-11-01')[0],25*3600)
   assert.equal(bounds('2026-03-08')[1]-bounds('2026-03-08')[0],23*3600)
-  const fake=(params={})=>async url=>{
+  const fake=(params={})=>async (url,options)=>{
+    assert.equal(options.redirect,'manual')
     const u=new URL(url)
     assert.equal(u.searchParams.get('typoTolerance'),'false')
     assert.equal(u.searchParams.get('queryType'),'prefixNone')
@@ -34,6 +35,7 @@ test('exact term, time boundaries, missing and truncated search pages fail close
   await assert.rejects(comments('Codex',...bounds('2026-12-20'),fake()))
   await assert.rejects(usageDay('2026-12-21',fake()))
   await assert.rejects(usageDay('2026-12-21',fake({exhaustiveNbHits:false})))
+  await assert.rejects(comments('Claude',...bounds('2026-12-21'),async()=>Response.redirect('https://example.com')),/HTTP 302/)
   const list=Array.from({length:40},(_,j)=>hit(j))
   assert.equal((await usageDay('2026-12-21',fake({hits:list,nbHits:40}))).scanned,40)
 })

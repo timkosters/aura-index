@@ -130,7 +130,7 @@ export class Observations extends DurableObject {
     if(path==='/api/health'){
       // Bootstrap exactly once for this collector version. Requests cannot
       // set parameters, schedule additional work or trigger repeated retries.
-      const revision='use-v0.3.0'
+      const revision='use-v0.3.0-r2'
       if(!this.fetchOne('bootstrap',revision)){
         this.save('bootstrap',{at:Date.now()},revision)
         this.ctx.waitUntil(this.tick())

@@ -8,7 +8,7 @@ export async function comments(term,since,until,fetcher=fetch){
   const params=new URLSearchParams({query:term,typoTolerance:'false',queryType:'prefixNone',tags:'comment',restrictSearchableAttributes:'comment_text',
     attributesToRetrieve:'author,created_at_i,comment_text,story_id',attributesToHighlight:'[]',
     numericFilters:'created_at_i>='+since+',created_at_i<'+until,hitsPerPage:'1000'})
-  const res=await fetcher('https://hn.algolia.com/api/v1/search_by_date?'+params,{redirect:'error',signal:AbortSignal.timeout(18000)})
+  const res=await fetcher('https://hn.algolia.com/api/v1/search_by_date?'+params,{redirect:'manual',signal:AbortSignal.timeout(18000)})
   if(!res.ok)throw Error('HTTP '+res.status)
   const r=await res.json()
   if(!Number.isInteger(r.nbPages)||!Number.isInteger(r.nbHits)||!Array.isArray(r.hits)||r.nbHits<r.hits.length)throw Error('HN schema')
