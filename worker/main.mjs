@@ -1,16 +1,12 @@
 import {DurableObject} from 'cloudflare:workers'
 import {dayPT,shift,watch,closeDays,publishable,failure,contexts} from './collect.mjs'
-import {build,labs} from '../docs/index.mjs'
+import {labs} from '../docs/index.mjs'
+import {csv,edition,scorecard} from './edition.mjs'
+import {usageDay,nextUsage} from './choice.mjs'
+import reports from '../docs/data/use.json'
 import seed from '../docs/data/daily.json'
-const endpoints=['/api/watch','/api/daily','/api/status','/api/daily.csv','/api/forecasts','/api/health']
+const endpoints=['/api/index','/api/watch','/api/daily','/api/status','/api/daily.csv','/api/forecasts','/api/health']
 const json=obj=>JSON.stringify(obj)
-const csv=raw=>{
-  const values=['day_pt,product,aura_tone,eligible_posts,sample_status,legacy_blend,kalshi_2026_market']
-  for(const [i,r] of build(raw).entries())for(const k of labs){
-    values.push([r.date,k,r[k].sentiment,raw[i][k].eligible,raw[i][k].quality,r[k].score,r[k].market].join(','))
-  }
-  return values.join('\n')+'\n'
-}
 export class Observations extends DurableObject {
   constructor(ctx,env){
     super(ctx,env)
@@ -28,6 +24,9 @@ export class Observations extends DurableObject {
     this.db.exec('INSERT OR REPLACE INTO records(kind,k,body) VALUES(?,?,?)',kind,key,json(value))
   }
   through(){return this.db.exec("SELECT MAX(k) AS latest FROM records WHERE kind='daily'").one().latest||seed.at(-1).date}
+  index(){
+    return edition(seed.concat(this.list('daily')),reports.concat(this.list('usage')))
+  }
   async tick(){
     if(this.running)return this.running
     this.running=this.refresh().finally(()=>{this.running=null})
@@ -39,7 +38,9 @@ export class Observations extends DurableObject {
     const due=shift(today,hour>=8?-1:-2)
     const issues=[]
     let previous=this.fetchOne('watch'),through=this.through()
-    if(!this.fetchOne('probe')&&through>=due){
+    const probingTone=!this.fetchOne('probe')&&through>=due
+    let doubleBatch=false
+    if(probingTone){
       try{
         const [sample]=await closeDays(shift(through,-1),through)
         if(labs.every(k=>sample[k]?.sentiment!=null))this.save('probe',{date:through,checkedAt:new Date(now).toISOString()})
@@ -54,6 +55,7 @@ export class Observations extends DurableObject {
         // close before representing the whole failed interval as gaps.
         let recovered=false
         if(additions.at(-1)?.date<due&&!publishable(additions).length){
+          doubleBatch=true
           const current=await closeDays(shift(due,-1),due)
           recovered=publishable(current).length===1
         }
@@ -67,9 +69,23 @@ export class Observations extends DurableObject {
     }
     through=this.through()
     if(through<due)issues.push('Daily close overdue')
+    // Stage use from 6 a.m. Pacific. Avoid stacking HN and daily tone calls.
+    const end=reports.at(-1).date
+    const target=shift(today,hour>=6?-1:-2)
+    const stored=this.db.exec("SELECT k FROM records WHERE kind='usage' AND k>=?",shift(target,-13)).toArray()
+    const nextUse=nextUsage(end,target,new Set(stored.map(r=>r.k)),Math.floor(now/900000))
+    const probeUse=!this.fetchOne('useProbe')
+    const readingUse=!collectingDaily&&!probingTone&&(nextUse||probeUse)
+    if(readingUse){
+      try{
+        const sample=await usageDay(nextUse||end)
+        if(nextUse)this.save('usage',sample,nextUse)
+        this.save('useProbe',{date:sample.date,scanned:sample.scanned,checkedAt:new Date(now).toISOString()})
+      }catch(e){issues.push('HN collection '+failure(e))}
+    }
     // Legacy market outages never gate tone. Retry failed downloads only,
     // leaving both measured tone and previously accepted price fields frozen.
-    const pending=!collectingDaily&&due<='2027-01-07'?this.db.exec("SELECT body FROM records WHERE kind='daily' AND k<='2026-12-30' AND body LIKE '%marketMissing%' ORDER BY k").toArray():[]
+    const pending=!collectingDaily&&!probingTone&&!readingUse&&due<='2027-01-07'?this.db.exec("SELECT body FROM records WHERE kind='daily' AND k<='2026-12-30' AND body LIKE '%marketMissing%' ORDER BY k").toArray():[]
     for(const rec of pending.length?[pending[Math.floor(now/900000)%pending.length]]:[]){
       const r=JSON.parse(rec.body)
       try{
@@ -84,7 +100,7 @@ export class Observations extends DurableObject {
       if(labs.some(k=>r[k].marketMissing))issues.push('Missing legacy market '+r.date)
     }
     const snapshot=this.fetchOne('context')
-    if(!snapshot||snapshot.through!==through||Math.floor(Date.parse(snapshot.asOf)/3600000)<Math.floor(now/3600000)){
+    if(!doubleBatch&&(!snapshot||snapshot.through!==through||Math.floor(Date.parse(snapshot.asOf)/3600000)<Math.floor(now/3600000))){
       try{this.save('context',await contexts(now,through))}
       catch(e){issues.push('Source details '+failure(e))}
     }
@@ -101,13 +117,10 @@ export class Observations extends DurableObject {
         previous=hourly
       }catch{issues.push('Hourly collection failed')}
     }
-    const latest=this.fetchOne('daily',through)||seed.at(-1)
-    const prior=this.fetchOne('daily',shift(through,-1))||seed.find(s=>s.date===shift(through,-1))
-    const moves=labs.flatMap(k=>{
-      const a=latest[k].sentiment,b=prior?.[k].sentiment
-      return a!=null&&b!=null&&Math.abs(a-b)>=5?[{lab:k,change:a-b}]:[]
-    })
-    const status={through,due,moves,probe:this.fetchOne('probe'),ranAt:new Date(now).toISOString(),hour:previous?.hour||null,
+    const card=scorecard(this.index().rows)
+    if(card.through<due)issues.push('Composite close overdue')
+    const status={through:card.through,toneThrough:through,due,moves:card.moves,version:card.version,
+      probe:this.fetchOne('probe'),useProbe:this.fetchOne('useProbe'),ranAt:new Date(now).toISOString(),hour:previous?.hour||null,
       issues:[...new Set([...issues,...(previous?.issues||[])])]}
     this.save('health',status)
     return status
@@ -117,7 +130,7 @@ export class Observations extends DurableObject {
     if(path==='/api/health'){
       // Bootstrap exactly once for this collector version. Requests cannot
       // set parameters, schedule additional work or trigger repeated retries.
-      const revision='source-context-1'
+      const revision='use-v0.3.0'
       if(!this.fetchOne('bootstrap',revision)){
         this.save('bootstrap',{at:Date.now()},revision)
         this.ctx.waitUntil(this.tick())
@@ -126,19 +139,18 @@ export class Observations extends DurableObject {
     }
     if(path==='/api/watch'){
       const h=this.fetchOne('watch')
-      return h?{...h,context:this.fetchOne('context'),issues:health?.issues||h.issues,through:this.through()}:null
+      return h?{...h,context:this.fetchOne('context'),issues:health?.issues||h.issues,through:health?.through}:null
     }
     if(path==='/api/forecasts'){
       return this.db.exec("SELECT body FROM records WHERE kind='forecast' ORDER BY k DESC LIMIT 168").toArray().map(r=>JSON.parse(r.body))
     }
-    const raw=seed.concat(this.list('daily'))
-    if(path==='/api/daily')return raw
-    if(path==='/api/daily.csv')return csv(raw)
-    const r=raw.at(-1),prev=raw.at(-8)
-    return {through:r.date,version:'0.2.1',metric:'LLM Vibes daily tone',current:Object.fromEntries(labs.map(k=>{
-      const v=r[k].sentiment,b=prev[k].sentiment
-      return [k,{score:v,posts:r[k].eligible,weekly:v==null||b==null?null:v-b}]
-    })),health}
+    if(path==='/api/daily')return seed.concat(this.list('daily'))
+    const data=this.index()
+    if(path==='/api/index')return {daily:data.daily,usage:data.usage}
+    if(path==='/api/daily.csv')return csv(data)
+    const card=scorecard(data.rows)
+    for(const k of labs)card.current[k].posts=data.daily.at(-1)[k].eligible
+    return {...card,health}
   }
 }
 export default {
@@ -153,7 +165,7 @@ export default {
       return Response.redirect(u.href,301)
     }
     if(!['GET','HEAD'].includes(request.method)||!endpoints.includes(u.pathname))return new Response('Not found',{status:404})
-    const key=new Request(u.origin+u.pathname)
+    const key=new Request(u.origin+u.pathname+'?edition=030')
     const cache=caches.default
     const hit=u.pathname==='/api/health'?null:await cache.match(key)
     if(hit)return hit

@@ -128,7 +128,7 @@ td i{margin-right:10px}
 th{font-weight:480;color:var(--muted);font-size:13px}
 .mix{margin:24px 0 6px;color:var(--muted)}
 .mix b{color:var(--fg)}
-#weight{width:100%;accent-color:#a798ff;cursor:pointer}
+#weight,#reported{width:100%;accent-color:#a798ff;cursor:pointer}
 .benchmarks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:25px 0;padding:25px 0;border-block:1px solid var(--line)}
 .benchmarks strong{display:block;font-size:30px;font-weight:560;letter-spacing:-.04em}
 .benchmarks span,.benchmarks small{color:var(--muted);font-size:13px}
@@ -300,3 +300,52 @@ footer.wrap{font-size:12px;flex-wrap:wrap;margin-top:34px}
   #marketContext>summary span{display:block;margin:4px 0 0 18px}
 }
 @media(max-width:350px){#evidence .chips button{padding:0 5px;font-size:11px}}
+
+.deltas,.leadline{display:flex;align-items:center;gap:15px}
+.deltas .delta{gap:4px}
+.leadline{justify-content:space-between;margin:15px 3px 0;font-size:13px}
+.leadline b{font-weight:530}
+.leadline a{color:var(--accent)}
+#changes{padding:24px 27px;margin-top:22px}
+#changes p,#changes small,#trial p,.useText{font-size:13px;line-height:1.6;color:var(--muted)}
+#changes p{margin:7px 0 12px}
+.compareRow,.compareHead{display:grid;align-items:center;grid-template-columns:1.4fr .75fr .75fr 3fr .8fr .8fr .8fr;gap:9px;text-align:right;padding:12px 0;border-bottom:1px solid var(--line);font-weight:510}
+.compareHead{font-weight:450;font-size:12px;color:var(--dim)}
+.compareRow>:first-child,.compareHead>:first-child{text-align:left}
+.compareRow>:first-child i{background:var(--c);display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.swing{text-align:center;position:relative}
+.compareRow .swing{border-radius:3px;background:var(--line);height:10px;margin:0 10px}
+.compareRow .swing:before{position:absolute;content:'';height:20px;left:50%;top:-5px;border-left:1px solid var(--dim)}
+.swing i{background:var(--c);position:absolute;top:0;height:10px;border-radius:3px}
+#changes small{display:block;margin-top:13px;font-size:12px}
+#trial p{margin:15px 0 0}#trial h3{margin-top:24px}
+#trial{margin-bottom:45px}#trial .row{flex-wrap:wrap}
+.equation{display:flex;gap:clamp(12px,4.6vw,70px);align-items:center;margin:22px 0 10px}
+.equation div{font-size:13px;color:var(--dim)}
+.equation strong{display:block;font-size:34px;font-weight:560;color:var(--fg);letter-spacing:-.05em}
+.equation div:first-child strong{color:var(--c)}.equation em{color:var(--dim);font-size:24px;font-style:normal}
+.useText{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.useText b{color:var(--fg)}
+@media(max-width:880px){
+  .tools{flex-wrap:wrap}.heading{gap:10px}
+  .compareRow,.compareHead{grid-template-columns:1.7fr .8fr .8fr 1.3fr .8fr .8fr .8fr}
+  .compareHead .swing{font-size:0}
+}
+@media(max-width:700px){
+  .heading{width:100%;justify-content:space-between}
+  #changes{padding:16px 14px;margin-top:15px}
+  .compareRow,.compareHead{grid-template-columns:1.8fr repeat(5,1fr);gap:3px;font-size:12px}
+  .compareRow .swing,.compareHead .swing{display:none}
+  .compareRow>:first-child i{display:none}
+  .compareRow>:first-child{color:var(--c)}
+  .leadline{font-size:12px;gap:5px;flex-wrap:wrap}
+  .equation{gap:0;justify-content:space-between}.equation strong{font-size:28px}.equation div{font-size:11px}.equation small{font-size:10px}
+  .deltas{gap:10px}.deltas .delta{gap:3px}
+}
+@media(max-width:410px){
+  #changes{padding:14px 10px}
+  .compareRow,.compareHead{font-size:10.5px}
+  .equation em{font-size:17px}.equation small{font-size:9px}
+  .deltas{gap:6px}.deltas .delta,.deltas .delta b{font-size:10.5px}
+  .heading .chips button{padding:0 8px}
+}

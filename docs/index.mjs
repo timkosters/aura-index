@@ -89,3 +89,98 @@ export function weeklyTest(rows){
 export function sampleCoverage(raw,min){
   return raw.filter(r=>labs.every(k=>r[k].eligible>=min&&signals(r[k]).sentiment!=null)).length
 }
+
+// v0.3. Use a common scale, with 25% reported use mapping to 50.
+// One decimal is the published precision, including for ranks and changes.
+export const useWeight=40
+export const round1=n=>Math.round(n*10+1e-8)/10
+const day=86400000
+export function composite({sentiment,pull},w=useWeight){
+  if(!valid(w))throw Error('Invalid weight')
+  if(w===0)return sentiment
+  if(w===100)return valid(pull)?round1(pull):null
+  return valid(sentiment)&&valid(pull)?round1(((100-w)*sentiment+w*pull)/100):null
+}
+export function measure(raw,history,{window=14,w=useWeight,cap=true}={}){
+  if(!Number.isInteger(window)||window<1)throw Error('Invalid window')
+  const index=new Map()
+  for(let i=0;i<history.length;i++){
+    const d=history[i]
+    if(i&&d.date<=history[i-1].date)throw Error('Duplicate or unordered use day')
+    index.set(d.date,i)
+  }
+  return build(raw).map(row=>{
+    const i=index.get(row.date)
+    const range=i>=window-1?history.slice(i-window+1,i+1):[]
+    const ok=range.length===window&&Date.parse(row.date)-Date.parse(range[0].date)===(window-1)*day&&
+      range.every(d=>Number.isInteger(d.scanned)&&d.scanned>=30&&labs.every(k=>{
+        const u=d.use?.[k]
+        return u&&Number.isSafeInteger(u.capped)&&u.capped>=0&&Number.isSafeInteger(u.authors)&&u.authors>=u.capped&&u.authors<=d.scanned
+      }))
+    const counts=labs.map(k=>ok?range.reduce((n,d)=>n+d.use[k][cap?'capped':'authors'],0):null)
+    const total=ok?counts.reduce((a,b)=>a+b):null
+    for(const [j,k] of labs.entries()){
+      const m=row[k],reports=counts[j]
+      const pull=ok&&total>=20?100*Math.sqrt((reports+5)/(total+20)):null
+      Object.assign(m,{reports,total,pull})
+      m.aura=composite(m,w)
+    }
+    return row
+  })
+}
+export function move(rows,i,k,n=7,metric='aura'){
+  const a=rows[i]?.[k][metric],b=rows[i-n]?.[k][metric]
+  return a==null||b==null?null:round1(a-b)
+}
+export function standings(row){
+  const sorted=[...labs].sort((a,b)=>(row[b].aura??-1)-(row[a].aura??-1))
+  const complete=sorted.every(k=>row[k].aura!=null)
+  return sorted.map(k=>({k,rank:complete?1+sorted.filter(j=>row[j].aura>row[k].aura).length:null}))
+}
+// Frozen retrospective evaluation. No preference-language counts feed measure().
+export function preferenceReplay(rows,history,w=useWeight,start='2026-10-31',weeks=7){
+  const refs=new Map(history.map(d=>[d.date,d]))
+  const frozen=labs.map(k=>history.filter(d=>d.date<=start).reduce((sum,d)=>sum+d.use[k].capped,0))
+  let fixed=0,pairs=0,hits=0,ties=0,reports=0,blocks=0,moves=0,directions=0,flat=0
+  let previous=null
+  for(let t=0;t<weeks;t++){
+    const stamp=Date.parse(start)+7*t*day
+    const week=Array.from({length:8},(_,i)=>new Date(stamp+i*day).toISOString().slice(0,10))
+    const row=rows.find(r=>r.date===week[0]),next=week.slice(1).map(d=>refs.get(d))
+    if(!row||next.some(d=>!d)){previous=null;continue}
+    const level=labs.map(k=>composite(row[k],w))
+    if(level.some(x=>x==null)){previous=null;continue}
+    const prefs=labs.map(k=>next.reduce((a,d)=>a+d.preference[k].capped,0))
+    reports+=prefs.reduce((a,b)=>a+b);blocks++
+    for(let j=0;j<4;j++){
+      for(let i=0;i<j;i++){
+        if(prefs[i]===prefs[j])continue
+        pairs++
+        if((frozen[i]-frozen[j])*(prefs[i]-prefs[j])>0)fixed++
+        const product=(level[i]-level[j])*(prefs[i]-prefs[j])
+        if(product>0)hits++
+        if(product===0)ties++
+      }
+      if(previous&&prefs[j]!==previous.prefs[j]){
+        moves++
+        const sign=(level[j]-previous.level[j])*(prefs[j]-previous.prefs[j])
+        if(sign>0)directions++
+        if(sign===0)flat++
+      }
+    }
+    previous={level,prefs}
+  }
+  return {fixed,pairs,hits,ties,reports,blocks,moves,directions,flat}
+}
+
+export function chartRows(rows,size,key){
+  const list=(['score','market'].includes(key)?rows.filter(r=>r.date<='2026-12-30'):rows).slice(-size-1)
+  if(key!=='change')return list
+  return list.map((r,i)=>Object.fromEntries([['date',r.date],...labs.map(k=>[k,{change:move(list,i,k,i)}])]))
+}
+export function breakdown(rows,i,k,n){
+  const net=move(rows,i,k,n)
+  if(net==null)return null
+  const tone=round1((1-useWeight/100)*move(rows,i,k,n,'sentiment'))
+  return {tone,use:round1(net-tone),net}
+}

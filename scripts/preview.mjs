@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 const raw=JSON.parse(readFileSync('docs/data/daily.json'))
+const usage=JSON.parse(readFileSync('docs/data/use.json'))
 const files=['/plot.mjs','/index.mjs']
 const server=http.createServer((req,res)=>{
   if(files.includes(req.url)){
@@ -14,11 +15,11 @@ const server=http.createServer((req,res)=>{
   }
   if(req.url!=='/'){res.writeHead(404);return res.end()}
   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'})
-  res.end('<body><script type="module">import {build,labs} from "./index.mjs";'+
-    'import {imageFile} from "./plot.mjs";const rows=build('+JSON.stringify(raw.slice(-30))+');'+
-    'const order=[...labs].sort((a,b)=>rows.at(-1)[b].sentiment-rows.at(-1)[a].sentiment);'+
+  res.end('<body><script type="module">import {measure,labs} from "./index.mjs";'+
+    'import {imageFile} from "./plot.mjs";const rows=measure('+JSON.stringify(raw.slice(-31))+','+JSON.stringify(usage.slice(-46))+');'+
+    'const order=[...labs].sort((a,b)=>rows.at(-1)[b].aura-rows.at(-1)[a].aura);'+
     'const reader=new FileReader();reader.onload=()=>document.body.textContent=reader.result;'+
-    'reader.readAsDataURL(await imageFile(rows,order,"sentiment"));</script></body>')
+    'reader.readAsDataURL(await imageFile(rows,order,"aura"));</script></body>')
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 try {

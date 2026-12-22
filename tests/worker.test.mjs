@@ -77,12 +77,13 @@ test('weekly splits reconcile to the full test and sample floors reduce coverage
   const raw=JSON.parse(readFileSync('docs/data/daily.json')),rows=build(raw),days=weeklyTest(rows)
   assert.deepEqual(['n','mix','tone'].map(k=>days.reduce((a,d)=>a+d[k],0)),[142,84,81])
   assert.deepEqual([5,20,50,100].map(n=>sampleCoverage(raw,n)),[177,165,77,0])
+  for(const r of rows)r.claude.aura=r.claude.sentiment
   assert.deepEqual(series(rows,raw,{},'claude','day').at(-1).v,[47,47,45,45])
   const week=series(rows,raw,{},'claude','week').at(-1)
   assert.equal(week.day,'2026-12-14')
   assert.equal(week.end,'2026-12-20')
   assert.equal(week.v[3],45)
-  rows.at(-3).claude.sentiment=null
+  rows.at(-3).claude.aura=null
   assert.equal(series(rows,raw,{},'claude','week').at(-1).v,null)
 })
 

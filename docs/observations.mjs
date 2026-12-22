@@ -33,7 +33,7 @@ export function forecasts(v,stamp,lag){
   return html
 }
 
-export function series(rows,raw,bars,k,mode){
+export function series(rows,raw,bars,k,mode,metric="aura"){
   if(mode==='trade')return raw.filter(r=>r.date<='2026-12-30').slice(-45).map(r=>({day:r.date,v:r[k].ohlc||bars[r.date]?.[k]}))
   if(mode==='week'){
     const weeks=[]
@@ -43,12 +43,12 @@ export function series(rows,raw,bars,k,mode){
       if(weeks.length)weeks.at(-1).push(r)
     }
     return weeks.filter(a=>a.length===7).slice(-26).map(a=>{
-      const s=a.map(r=>r[k].sentiment)
+      const s=a.map(r=>r[k][metric])
       return {day:a[0].date,end:a.at(-1).date,v:s.every(Number.isFinite)?[s[0],Math.max(...s),Math.min(...s),s.at(-1)]:null}
     })
   }
   return rows.map((r,i)=>{
-    const o=rows[i-1]?.[k].sentiment,c=r[k].sentiment
+    const o=rows[i-1]?.[k][metric],c=r[k][metric]
     return {day:r.date,v:o==null||c==null?null:[o,Math.max(o,c),Math.min(o,c),c]}
   }).slice(-30)
 }
@@ -58,7 +58,7 @@ export function mountCandles(el,rows,raw,bars,icon){
     <div id="bars" role="slider" aria-label="Candle date, use arrow keys to explore" tabindex="0"></div><p id="cNote"></p>`
   const chart=el.querySelector('#bars'),pick=el.querySelector('#cLab'),display=el.querySelector('#readout')
   let mode='day',index=-1
-  pick.value='gemini'
+  pick.value=labs.reduce((a,b)=>rows.at(-1)[a].aura>rows.at(-1)[b].aura?a:b)
   const buttons=el.querySelectorAll('[data-mode]')
   function render(){
     const w=chart.clientWidth,h=210,left=34,top=14,base=h-29

@@ -1,8 +1,8 @@
 import {labs} from './index.mjs'
 export const names={chatgpt:'OpenAI',claude:'Anthropic',gemini:'Google',grok:'xAI'}
 export const products={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',grok:'Grok'}
-export const words={sentiment:'Aura · daily tone',market:'Kalshi · 2026',score:'Original 75 / 25'}
-export const format=(v,key='score')=>v==null?'–':(Math.round(v*10000)/10000+1e-9).toFixed(1)+(key==='market'?'%':'')
+export const words={aura:'Aura Index',change:'Point change',sentiment:'User sentiment',pull:'Reported use',market:'Kalshi · 2026',score:'Original 75 / 25'}
+export const format=(v,key='score')=>v==null?'–':(key==='change'&&v>0?'+':'')+(Math.round(v*10000)/10000+1e-9).toFixed(1)+(key==='market'?'¢':'')
 export const date=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'})
 export const colors=light=>light?['#00836e','#c84c1b','#245dcc','#933dd5']:['#44e5bd','#ff945f','#70aaff','#c293ff']
 export const color=(k,light)=>colors(light)[labs.indexOf(k)]
@@ -14,21 +14,26 @@ const label=(x,y,text,fill,size,anchor='middle',weight=450)=>'<text x="'+round(x
 const path=(d,c,w,extra='')=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>'
 const dot=(x,y,r,c,extra='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" '+extra+'/>'
 export function plot({width:W,height:H,rows,visible,key,events,light,poster=false}) {
-  const small=W<600, L=small?27:37,R=W-(small?41:60)-(key==='market'?13:0)
+  const small=W<600, L=small?27:37,R=W-(small?41:60)-(['market','change'].includes(key)?10:0)
   const T=events.length?44:17, B=H-34
   const muted=faint(light),fg=ink(light),fs=poster?14:small?10:12
   const values=rows.flatMap(r=>visible.map(k=>r[k][key])).filter(v=>v!=null)
-  const step=key==='market'?20:10
+  const span=Math.max(0,...values.map(Math.abs))
+  const step=key==='change'?(span<=8?2:span<=20?5:span<=40?10:20):key==='market'?20:10
   let low=values.length?Math.max(0,Math.floor((Math.min(...values)-2)/step)*step):0
   let high=values.length?Math.min(100,Math.ceil((Math.max(...values)+2)/step)*step):100
   if(high-low<30){low=Math.max(0,low-10);high=Math.min(100,high+10)}
+  if(key==='change'){
+    high=Math.max(2*step,Math.ceil((span+0.3)/step)*step)
+    low=-high
+  }
   const x=i=>round(L+(R-L)*i/(rows.length-1))
   const y=v=>round(T+(B-T)*(high-v)/(high-low))
   const idx=px=>Math.min(rows.length-1,Math.max(0,Math.round((px-L)/(R-L)*(rows.length-1))))
   let body=''
   for(let tick=low;tick<=high;tick+=step){
     const yy=y(tick)
-    body+=path('M'+L+' '+yy+'H'+R,muted,1,'opacity=".2" stroke-dasharray="3 5"')
+    body+=path('M'+L+' '+yy+'H'+R,muted,1,key==='change'&&tick===0?'opacity=".85"':'opacity=".2" stroke-dasharray="3 5"')
     body+=label(L-10,yy+4,tick,muted,fs,'end')
   }
   const cols=Math.min(rows.length-1,Math.max(3,Math.min(8,Math.floor((R-L)/(small?64:112)))))
@@ -94,7 +99,7 @@ export async function imageFile(rows,visible,key){
     content+=dot(p,144,6,c)+label(p+17,151,names[k]+'   '+format(rows.at(-1)[k][key],key),c,22,'start',600)
   })
   content+='<g transform="translate(55 181)">'+chart.body+'</g>'
-  content+=label(60,597,key==='score'?'75% LLM Vibes sentiment  +  25% Kalshi year-end Arena price':key==='market'?'Kalshi · 2026 year-end Arena contract':'LLM Vibes · daily sentiment',muted,17,'start')
+  content+=label(60,597,key==='score'?'75% LLM Vibes sentiment  +  25% Kalshi year-end Arena price':key==='market'?'Kalshi · 2026 year-end Arena contract':key==='sentiment'?'LLM Vibes · daily sentiment':key==='pull'?'Hacker News · 14-day reported use score':key==='change'?'Aura change since '+date(rows[0].date)+'  /  points':'60% user sentiment  +  40% reported use  /  labauraindex.com',muted,17,'start')
   content+=label(1140,597,'Daily close  /  Pacific time',muted,17,'end')
   const image=new Image()
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(W,H,content))
