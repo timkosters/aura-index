@@ -20,7 +20,8 @@ const paths={
   flag:'M5 21V4c5-5 9 5 15 0v10c-6 5-10-5-15 0'
 }
 const icon=(name,size=16)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
-const logo=k=>'<i class="logo" style="--logo:url(./assets/'+(k==='chatgpt'?'openai':k)+'.svg)"></i>'
+const logo=k=>'<i class="logo" style="--logo:url(./assets/'+({chatgpt:'openai',claude:'anthropic-symbol-Slate'}[k]||k)+'.svg)"></i>'
+const labLabel=k=>logo(k)+(k==='claude'?'<img class="wordmark" alt="Anthropic" src="./assets/anthropic-logo-Slate.svg">':names[k])
 const link=(href,title)=>'<a class="ref" href="'+href+'" target="_blank" rel="noopener">'+title+' ↗</a>'
 const byDay=([mm,id,title,text,url,type],i)=>({day:'2026-'+mm,id,title,text,url,type:type||'Every · Vibe Check',i})
 const fmtDiff=x=>x==null?'–':(x>0?'+':x<0?'−':'')+format(Math.abs(x))
@@ -30,23 +31,23 @@ function chips(opts,current,attr) {
   return '<div class="chips">'+opts.map(([k,v])=>'<button data-'+attr+'="'+k+'" aria-pressed="'+(current===k)+'">'+v+'</button>').join('')+'</div>'
 }
 const media=matchMedia('(prefers-color-scheme:light)')
-const themes=['dark','light','system']
 const isLight=()=>root.dataset.theme==='light'||(root.dataset.theme==='system'&&media.matches)
 let resize=null,redraw
-function theme(next){
-  const prev=root.dataset.theme||'dark'
-  const mode=next?themes[(themes.indexOf(prev)+1)%3]:prev
+function theme(mode=root.dataset.theme){
   root.dataset.theme=mode
   root.classList.toggle('light',isLight())
-  try{localStorage.auraTheme=mode}catch{}
-  $('#theme').innerHTML=icon({dark:'moon',light:'sun',system:'system'}[mode],18)
-  $('#theme').title='Theme · '+mode+' (switch to '+themes[(themes.indexOf(mode)+1)%3]+')'
-  $('#theme').setAttribute('aria-label',$('#theme').title)
+  $('#theme select').value=mode
+  $('#theme span').innerHTML=icon({dark:'moon',light:'sun',system:'system'}[mode],16)
   redraw?.()
+  $('#cards')?.onchange?.()
 }
 theme()
-media.addEventListener('change',()=>theme(false))
-$('#theme').onclick=()=>theme(true)
+media.addEventListener('change',()=>theme())
+$('#theme select').onchange=e=>{
+  const next=e.target.value
+  try{localStorage.auraAppearance=next}catch{}
+  theme(next)
+}
 let snapshot=false
 const data=await Promise.all(['daily','events','reactions','labels','breadth','candles'].map(async f=>{
   if(f==='daily'){
@@ -81,13 +82,23 @@ const moves=labs.flatMap(k=>{
   return Math.abs(d)>=5?[names[k]+' '+fmtDiff(d)]:[]
 })
 const marker=e=>e.type.startsWith('Every')?'<b class="every">E</b>':icon('flag',13)
+function spark(k){
+  if(!['tape','grid'].includes(root.dataset.design))return ''
+  const points=rows.slice(-30).map(row=>row[k].aura)
+  const valid=points.filter(Number.isFinite)
+  if(!valid.length)return ''
+  const lo=Math.min(...valid)-1,hi=Math.max(...valid)+1
+  const trace=points.map((v,i)=>v==null?'':(points[i-1]==null?'M':'L')+
+    (2+i*196/29).toFixed(1)+' '+(36-(v-lo)*34/(hi-lo)).toFixed(1)).join('')
+  return '<svg class="spark" viewBox="0 0 200 38" role="img" aria-label="30 daily scores, scaled for this lab"><title>30 daily scores, scaled for this lab</title><path d="'+trace+'" stroke="var(--c)" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>'
+}
 function card(k,i){
   const score=last[k].aura,delta=move(rows,rows.length-1,k),daily=move(rows,rows.length-1,k,1)
   const rank=standings(last).find(s=>s.k===k).rank??'–'
   const part=(v,l)=>'<span class="delta"><b class="'+(v>0?'pos':v<0?'neg':'')+'">'+fmtDiff(v)+'</b>'+l+'</span>'
   return '<button class="card '+k+'" data-card="'+k+'" title="Focus on '+names[k]+' in the chart" aria-pressed="false">'+
-    '<canvas aria-hidden="true"></canvas><span class="lab">'+logo(k)+names[k]+'</span><span class="rank">#'+rank+'</span>'+
-    '<strong>'+format(score)+'</strong><span class="deltas">'+part(daily,'1d')+part(delta,'7d')+'</span></button>'
+    '<canvas aria-hidden="true"></canvas><span class="lab">'+labLabel(k)+'</span><span class="rank">#'+rank+'</span>'+
+    '<strong>'+format(score)+'</strong>'+spark(k)+'<span class="deltas">'+part(daily,'1d')+part(delta,'7d')+'</span></button>'
 }
 let hourly,watchError=false,explained=order[0]
 function explain(k=explained){
@@ -129,7 +140,8 @@ function timeline(){
   const movement=fmtDiff(after.aura-pre.aura)
   page.innerHTML='<section class="intro"><div><h1>AI lab standings</h1><p>Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p></div><div class="date">'+icon('calendar')+'Daily close · '+latest+'<span>PT</span></div></section>'+
   (snapshot?'<p class="neg">Live data unavailable. Showing the December 20 release snapshot.</p>':Date.now()-Date.parse(last.date+'T08:00Z')>58*3600000?'<p class="neg">Daily close overdue. Showing the last verified scores.</p>':'')+
-  '<div class="metricCaption">'+currentMix+' <button id="goEvidence">Behind the score ↓</button></div>'+
+  '<div class="metricCaption">'+currentMix+' <button id="goEvidence">Behind the score ↓</button>'+
+  (['grid','tape'].includes(root.dataset.design)?'<span> · 30-day trends, scaled per lab</span>':'')+'</div>'+
   '<section class="cards" aria-label="Latest scores and seven-day point changes">'+order.map(card).join('')+'</section>'+front(rows)+
   (moves.length?'<p class="versionNote"><strong>Daily moves of 5+ points</strong> &nbsp; '+moves.join(' &nbsp; · &nbsp; ')+'</p>':'')+
   '<section class="panel chart"><div class="row tools"><div class="heading">'+chips([['aura','Level'],['change','Change']],key,'display')+'<label class="select"><select id="signal" aria-label="Chart metric">'+Object.entries(signalNames).filter(([id])=>id!=='change').map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('')+'</select>'+icon('down',15)+'</label></div>'+
@@ -144,7 +156,6 @@ function timeline(){
   $('#goEvidence').onclick=()=>$('#evidence').scrollIntoView({block:'center',behavior:'smooth'})
   all('[data-card]').forEach(el=>{
     const k=el.dataset.card
-    aura(el.querySelector('canvas'),labs.indexOf(k))
     el.onclick=()=>{explain(k);visible=visible.length===1&&visible[0]===k?[...order]:[k];clearPin();draw()}
   })
   all('[data-series]').forEach(el=>el.onclick=()=>{
@@ -164,7 +175,7 @@ function timeline(){
     btn.disabled=true
     try{
       const days=chartRows(rows,windowSize,key)
-      const blob=await imageFile(days,visible,key)
+      const blob=await imageFile(days,visible,key,isLight())
       const a=document.createElement('a')
       a.download='aura-'+key+'-'+windowSize+'d-'+days.at(-1).date+'.png';a.href=URL.createObjectURL(blob);a.click()
       setTimeout(()=>URL.revokeObjectURL(a.href),15000)
@@ -177,10 +188,18 @@ function timeline(){
   $('#filter').onchange=e=>{filter=e.target.value;count=5;renderFeed()}
   renderFeed()
   const redrawBars=mountCandles($('#candles'),rows,raw,bars,icon)
-  redraw=()=>{draw();redrawBars()}
+  redraw=()=>{
+    draw();redrawBars()
+    for(const el of all('[data-card]')){
+      const canvas=el.querySelector('canvas'),variant=isLight()?'paper':'night'
+      if(canvas.dataset.variant===variant||el.querySelector('.spark'))continue
+      aura(canvas,labs.indexOf(el.dataset.card),isLight())
+      canvas.dataset.variant=variant
+    }
+  }
   resize=new ResizeObserver(()=>{if($('#graph'))redraw()})
   resize.observe($('#graph'))
-  draw()
+  redraw()
 }
 function clearPin(){pinned=null;focusEvent=null}
 function jump(e){
@@ -337,7 +356,7 @@ function methodology(){
   const repo='https://github.com/timkosters/aura-index'
   const vibes='https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment'
   const market='https://kalshi.com/markets/kxllm1/best-ai-at-the-end-of-2026-arena-ai/kxllm1-26dec31'
-  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Version 0.4.1 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
+  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Scoring version 0.4.1 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
   '<div class="prose"><p class="lede">Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p>'+
   '<p>We would expect people to anticipate a release, recommend the product unprompted, or switch their tools after trying it. A lab can have satisfied users and little cultural pull. It can also dominate the news during a backlash. Coverage and attention alone tell us little about admiration.</p>'+
   '<p>We look for product feedback, reports of personal use and direct reactions to the lab. These reflect self-selected online audiences. A score of 60 means 60 index points on a 0–100 scale.</p>'+

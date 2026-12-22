@@ -88,14 +88,14 @@ export function plot({width:W,height:H,rows,visible,key,events,light,poster=fals
   return {body,pins,idx,x,cursor}
 }
 
-export async function imageFile(rows,visible,key){
-  const W=1200,H=630,fg=ink(false), muted=faint(false)
-  const chart=plot({width:1090,height:370,rows,visible,key,events:[],light:false,poster:true})
-  let content='<defs><radialGradient id="h"><stop stop-color="#312951"/><stop offset="1" stop-color="#0e0f16"/></radialGradient></defs><rect width="1200" height="630" fill="#0e0f16"/><ellipse cx="1020" cy="-50" rx="620" ry="390" fill="url(#h)"/>'
+export async function imageFile(rows,visible,key,light=true){
+  const W=1200,H=630,fg=ink(light), muted=faint(light)
+  const chart=plot({width:1090,height:370,rows,visible,key,events:[],light,poster:true})
+  let content=light?'<rect width="1200" height="630" fill="#fbfaf6"/>':'<defs><radialGradient id="h"><stop stop-color="#312951"/><stop offset="1" stop-color="#0e0f16"/></radialGradient></defs><rect width="1200" height="630" fill="#0e0f16"/><ellipse cx="1020" cy="-50" rx="620" ry="390" fill="url(#h)"/>'
   content+='<g transform="translate(81 75)" stroke="#b5abff" stroke-width="2">'+Array.from({length:10},(_,i)=>'<ellipse rx="16" ry="26" transform="rotate('+i*18+')"/>').join('')+'</g>'
-  content+=label(125,89,'Aura Index',fg,44,'start',650)+label(1140,81,words[key]+'   /   '+date(rows[0].date)+' – '+date(rows.at(-1).date,true),'#d4d1ef',21,'end')
+  content+=label(125,89,'Aura Index',fg,44,'start',650)+label(1140,81,words[key]+'   /   '+date(rows[0].date)+' – '+date(rows.at(-1).date,true),light?muted:'#d4d1ef',21,'end')
   visible.forEach((k,i)=>{
-    const p=61+i*275,c=color(k,false)
+    const p=61+i*275,c=color(k,light)
     content+=dot(p,144,6,c)+label(p+17,151,names[k]+'   '+format(rows.at(-1)[k][key],key),c,22,'start',600)
   })
   content+='<g transform="translate(55 181)">'+chart.body+'</g>'

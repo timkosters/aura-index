@@ -106,4 +106,4 @@ Both passes used the same model. Differences conflate order and rubric changes. 
 
 ## License
 
-Original code and methodology are MIT licensed. Third-party data, trademarks and linked material remain subject to their respective terms. [Geist](docs/assets/geist-license.txt) and [LobeHub icons](docs/assets/icons-license.txt) retain their own licenses. The project is independent of the labs and sources.
+Original code and methodology are MIT licensed. Third-party data, trademarks and linked material remain subject to their respective terms. [Geist](docs/assets/geist-license.txt), [Newsreader](docs/assets/newsreader-license.txt) and [LobeHub icons](docs/assets/icons-license.txt) retain their own licenses. The Anthropic symbol and wordmark are the slate and ivory SVGs from the [Anthropic press kit](https://www.anthropic.com/press-kit). The project is independent of the labs and sources.

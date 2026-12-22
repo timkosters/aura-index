@@ -20,12 +20,24 @@ export function describe(rows,i,k,n,events){
   return {d,start,end,components,headline,summary,context,event,label}
 }
 
-function paint(canvas,rows,i,k,n,info,tall){
+const marks=new Map()
+function anthropic(light){
+  const style=light?'Slate':'Ivory'
+  if(!marks.has(style))marks.set(style,Promise.all(['symbol','logo'].map(async kind=>{
+    const image=new Image()
+    image.src=new URL('./assets/anthropic-'+kind+'-'+style+'.svg',import.meta.url).href
+    await image.decode()
+    return image
+  })).catch(error=>{marks.delete(style);throw error}))
+  return marks.get(style)
+}
+function paint(canvas,rows,i,k,n,info,tall,light,logos){
   const width=canvas.width=tall?1080:1600,height=canvas.height=tall?1350:900
-  const ctx=canvas.getContext('2d'),accent=color(k,false),white='#f4f5fa',muted='#b5b7c8'
+  const ctx=canvas.getContext('2d'),accent=color(k,light),ink=light?'#1b1c19':'#f4f5fa',muted=light?'#5b5e60':'#b5b7c8'
+  const background=light?'#fbfaf6':'#090b13',rule=light?'#27271d2b':'#ffffff28'
   const margin=tall?68:82,right=width-margin
   const {start,end,d,components,context}=info
-  const text=(str,x,y,size,weight=520,fill=white,align='left',max=width-2*margin,tracking=0)=>{
+  const text=(str,x,y,size,weight=520,fill=ink,align='left',max=width-2*margin,tracking=0)=>{
     ctx.fillStyle=fill;ctx.textAlign=align;ctx.letterSpacing=tracking+'px'
     ctx.font=weight+' '+size+'px Geist, sans-serif'
     ctx.fillText(str,x,y,max)
@@ -35,28 +47,32 @@ function paint(canvas,rows,i,k,n,info,tall){
     ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()
   }
   const dot=(x,y,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()}
-  ctx.fillStyle='#090b13';ctx.fillRect(0,0,width,height)
+  ctx.fillStyle=background;ctx.fillRect(0,0,width,height)
   const cx=tall?880:1260,cy=tall?329:236
-  const light=ctx.createRadialGradient(cx,cy,30,cx,cy,920)
-  light.addColorStop(0,accent+'38');light.addColorStop(1,accent+'00')
-  ctx.fillStyle=light;ctx.fillRect(0,0,width,height)
+  const glow=ctx.createRadialGradient(cx,cy,30,cx,cy,light?540:920)
+  glow.addColorStop(0,accent+(light?'12':'38'));glow.addColorStop(1,accent+'00')
+  ctx.fillStyle=glow;ctx.fillRect(0,0,width,height)
   const artwork=document.createElement('canvas')
-  aura(artwork,labs.indexOf(k))
+  aura(artwork,labs.indexOf(k),light)
   const size=tall?495:587
   ctx.drawImage(artwork,cx-size/2,cy-size/2,size,size)
   const brand=tall?88:79
   for(let j=0;j<3;j++){
-    ctx.strokeStyle=[accent,white,accent][j];ctx.lineWidth=3
+    ctx.strokeStyle=[accent,ink,accent][j];ctx.lineWidth=3
     ctx.beginPath();ctx.ellipse(margin+23,brand-12,22,11,j*Math.PI/3,0,Math.PI*2);ctx.stroke()
   }
-  text('Aura Index',margin+62,brand,36,620,white,'left',260,-1.4)
-  text(n+'D   /   '+date(end.date,true).toUpperCase()+'   PT',tall?right:935,brand-3,24,570,white,'right',570,2)
-  text(names[k],margin,tall?232:180,tall?88:74,545,white,'left',tall?600:850,-3.5)
+  text('Aura Index',margin+62,brand,36,620,ink,'left',260,-1.4)
+  text(n+'D   /   '+date(end.date,true).toUpperCase()+'   PT',tall?right:935,brand-3,24,570,ink,'right',570,2)
+  if(logos){
+    const cy=tall?201:158,h=tall?50:48
+    ctx.drawImage(logos[0],margin,cy-h*.65,h*1.3*92/64,h*1.3)
+    ctx.drawImage(logos[1],margin+h*2.5,cy-h/2,h*590/68,h)
+  }else text(names[k],margin,tall?232:180,tall?88:74,545,ink,'left',tall?600:850,-3.5)
   const valueY=tall?425:343
   const endX=margin+text(signed(d.net),margin-6,valueY,tall?179:182,560,accent,'left',650,-8)
   text('pts',endX+14,valueY-5,58,445,accent,'left',150,-2)
   const base=tall?514:411
-  text(format(start[k].aura)+'  →  '+format(end[k].aura),margin,base,tall?44:40,505,white,'left',360,-1.5)
+  text(format(start[k].aura)+'  →  '+format(end[k].aura),margin,base,tall?44:40,505,ink,'left',360,-1.5)
   text('AURA SCORE',margin+(tall?290:271),base-3,22,540,muted,'left',290,2.2)
 
   // Daily marks stay at true calendar distances. Break the trace across missing values.
@@ -69,7 +85,7 @@ function paint(canvas,rows,i,k,n,info,tall){
   fill.addColorStop(0,accent+'51');fill.addColorStop(1,accent+'00')
   ctx.fillStyle=accent+'09';ctx.fillRect(x(first),top,right-x(first),bottom-top)
   for(const tick of [hi,(hi+lo)/2,lo]){
-    line(left,y(tick),right,y(tick),'#ffffff28')
+    line(left,y(tick),right,y(tick),rule)
     text(String(tick),left-17,y(tick)+8,22,460,muted,'right',60)
   }
   for(const j of [first,values.length-1]){
@@ -89,32 +105,32 @@ function paint(canvas,rows,i,k,n,info,tall){
     if(v==null)return
     const marker=j===first||j===values.length-1
     if(marker){dot(x(j),y(v),19,accent+'33');dot(x(j),y(v),12,accent)}
-    dot(x(j),y(v),marker?6:j>=first?4.5:3,marker?white:j>=first?accent:'#8c91a4')
+    dot(x(j),y(v),marker?6:j>=first?4.5:3,marker?background:j>=first?accent:'#8c91a4')
   })
   const stamp=bottom+43
   if(first!==0)text(date(series[0].date),left,stamp,24,480,muted)
-  if(n!==1)text(date(start.date),x(first),stamp,25,530,white,first?'center':'left')
-  text((n===1?date(start.date)+' → ':'')+date(end.date),right,stamp,25,530,white,'right')
+  if(n!==1)text(date(start.date),x(first),stamp,25,530,ink,first?'center':'left')
+  text((n===1?date(start.date)+' → ':'')+date(end.date),right,stamp,25,530,ink,'right')
   const dy=tall?1033:789
-  line(margin,dy-49,right,dy-49,'#ffffff30')
+  line(margin,dy-49,right,dy-49,rule)
   const row=components.filter(([name])=>name!=='Direct X adjustment'||start[k].xDays||end[k].xDays)
   let offset=margin
   for(const [label,points] of row){
     const font=tall?27:29
     offset+=text(label.replace('Direct X adjustment','X adjustment'),offset,dy,font,440,muted)+14
-    offset+=text(signed(points),offset,dy,font,640,white)+44
+    offset+=text(signed(points),offset,dy,font,640,ink)+44
   }
   if(context){
     const yy=tall?1120:848
     const prefix='SAME PERIOD'
     const shift=text(prefix,margin,yy,22,600,accent,'left',230,1.4)+22
-    text(context,margin+shift,yy,tall?29:28,460,white,'left',right-margin-shift-(tall?0:375))
+    text(context,margin+shift,yy,tall?29:28,460,ink,'left',right-margin-shift-(tall?0:375))
   }
   if(tall){
-    line(margin,1210,right,1210,'#ffffff30')
+    line(margin,1210,right,1210,rule)
     text('Daily closes   /   v0.4',margin,1280,25,490,muted)
   }
-  text('labauraindex.com',right,tall?1280:848,27,580,white,'right',360)
+  text('labauraindex.com',right,tall?1280:848,27,580,ink,'right',360)
 }
 
 export function requestedCard(search){
@@ -141,11 +157,14 @@ export function mountCards(el,rows,events){
     get('Day').value=requested.day
   }
   const canvas=el.querySelector('canvas'),save=get('Save')
-  function draw(){
+  let revision=0
+  async function draw(){
+    const current=++revision,light=document.documentElement.classList.contains('light')
+    save.disabled=true
     const k=get('Lab').value,n=Number(get('Span').value),last=get('Day').value,tall=get('Size').value==='tall'
     get('Day').min=rows[n].date
     const idx=rows.findIndex(r=>r.date===last),info=describe(rows,idx,k,n,events)
-    save.disabled=!info;canvas.hidden=!info
+    canvas.hidden=!info
     get('Link').hidden=!info
     if(info)get('Link').href='?lab='+k+'&day='+last+'&days='+n+'#cards'
     get('Source').hidden=!info?.event
@@ -156,7 +175,11 @@ export function mountCards(el,rows,events){
       get('Source').href=info.event.url
     }
     canvas.setAttribute('aria-label',info.summary)
-    paint(canvas,rows,idx,k,n,info,tall)
+    const logos=k==='claude'?await anthropic(light).catch(()=>null):null
+    await document.fonts.load('560 40px Geist').catch(()=>{})
+    if(current!==revision||!el.contains(canvas))return
+    paint(canvas,rows,idx,k,n,info,tall,light,logos)
+    save.disabled=false
     save.onclick=()=>canvas.toBlob(blob=>{
       if(!blob)return
       const a=document.createElement('a')
@@ -166,5 +189,4 @@ export function mountCards(el,rows,events){
   }
   el.onchange=draw
   draw()
-  document.fonts.ready.then(()=>{if(el.isConnected)draw()})
 }
