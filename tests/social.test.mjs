@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {aggregate,canReceive,allowed,ingest} from '../worker/social.mjs'
+import {aggregate,canReceive,allowed,ingest,delivery} from '../worker/social.mjs'
 import {labs} from '../docs/index.mjs'
 import {createHash} from 'node:crypto'
 const now=Date.parse('2026-12-22T19:00Z')
@@ -51,4 +51,25 @@ test('a complete 48-search day fits the transport and publishes only aggregates'
   assert.ok(!JSON.stringify(result).includes(d.labs.grok[30][0]))
   d.labs.gemini=d.labs.gemini.slice(15)
   assert.throws(()=>aggregate(d,now),/Thin coverage/)
+})
+
+test('an excluded mention never blocks a qualifying evaluation by the same author',()=>{
+  const d=sample()
+  d.labs.grok[3][1]=d.labs.grok[0][1]
+  d.labs.grok[3][2]=d.labs.grok[1][2]
+  assert.equal(aggregate(d,now).labs.grok.count,60)
+})
+test('report the actual X delivery separately from the rolling X weight and daily close',()=>{
+  const pilot=aggregate(sample(),now)
+  assert.equal(delivery(now,'2026-12-21',pilot).state,'calibration')
+  const before=Date.parse('2026-12-23T14:59Z'),late=before+60000
+  const valid={...pilot,date:'2026-12-22',pilot:false}
+  assert.equal(delivery(before,'2026-12-21',pilot).state,'pending')
+  assert.equal(delivery(late,'2026-12-21',null).state,'late')
+  assert.equal(delivery(late,'2026-12-22',null).state,'missed')
+  assert.equal(delivery(late,'2026-12-22',valid).state,'received')
+  assert.equal(delivery(late,'2026-12-22',valid).counts.claude,60)
+  valid.labs.grok.bins[0].seen=0
+  assert.equal(delivery(late,'2026-12-22',valid).state,'missed')
+  assert.equal(delivery(late+86400000,'2026-12-22',valid).counts,null)
 })

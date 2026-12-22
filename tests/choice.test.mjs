@@ -1,4 +1,4 @@
-import {describe as describeMove} from '../docs/cards.mjs'
+import {requestedCard,describe as describeMove} from '../docs/cards.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -154,4 +154,25 @@ test('cards use published closes, separate context and skip missing comparisons'
   assert.match(card.context,/Dec 18 .*Policy change/)
   assert.equal(describeMove(rows,rows.length-1,'grok',7,events).context,null)
   assert.equal(describeMove(rows,0,'claude',7,events),null)
+})
+
+test('published comparisons reconcile with point changes and link to the exact card',()=>{
+  const card=scorecard(rows)
+  for(const k of labs)for(const period of ['daily','weekly','monthly']){
+    const v=card.current[k],c=v.comparisons[period]
+    assert.equal(c.net,v[period])
+    assert.equal(c.to,v.score)
+    assert.equal(round1(c.to-c.from),c.net)
+    assert.equal(round1(c.tone+c.use+c.x),c.net)
+    const u=new URL(c.card)
+    assert.equal(u.origin,'https://labauraindex.com')
+    assert.equal(u.hash,'#cards')
+    assert.deepEqual(requestedCard(u.search),{lab:k,day:card.through,days:String(c.days)})
+  }
+  assert.equal(requestedCard('?lab=invalid&day=2026-12-21&days=7'),null)
+  assert.equal(requestedCard('?lab=grok&day=2026-12-21&days=2'),null)
+  assert.equal(requestedCard('?lab=gemini&day=bogus&days=7'),null)
+  const sparse=structuredClone(rows)
+  sparse.at(-2).claude.aura=null
+  assert.equal(scorecard(sparse).current.claude.comparisons.daily,null)
 })

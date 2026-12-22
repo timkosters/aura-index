@@ -117,6 +117,12 @@ function paint(canvas,rows,i,k,n,info,tall){
   text('labauraindex.com',right,tall?1280:848,27,580,white,'right',360)
 }
 
+export function requestedCard(search){
+  const q=new URLSearchParams(search)
+  const lab=q.get('lab'),day=q.get('day'),days=q.get('days')
+  if(!labs.includes(lab)||!['1','7','30'].includes(days)||!/^\d{4}-\d\d-\d\d$/.test(day))return null
+  return {lab,day,days}
+}
 export function mountCards(el,rows,events){
   const i=rows.length-1
   const chosen=labs.map(k=>[k,move(rows,i,k,7)]).sort(bySize)[0][0]
@@ -125,16 +131,23 @@ export function mountCards(el,rows,events){
     '<label>Period<select id="cardSpan"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>'+
     '<label>Last close · PT<input id="cardDay" type="date" min="'+rows[1].date+'" max="'+rows[i].date+'" value="'+rows[i].date+'"></label>'+
     '<label>Format<select id="cardSize"><option value="wide">16:9 wide</option><option value="tall">4:5 portrait</option></select></label></div>'+
-    '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><button class="btn" id="cardSave">Download PNG ↓</button></div>'+
+    '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><div class="cardButtons"><button class="btn" id="cardSave">Download PNG ↓</button><a class="btn" id="cardLink" target="_blank" rel="noopener">Chart link ↗</a></div></div>'+
     '<div class="cardStage"><canvas role="img"></canvas></div>'
   const get=id=>el.querySelector('#card'+id)
-  get('Lab').value=chosen
+  const requested=location.hash==='#cards'?requestedCard(location.search):null
+  get('Lab').value=requested?.lab??chosen
+  if(requested){
+    get('Span').value=requested.days
+    get('Day').value=requested.day
+  }
   const canvas=el.querySelector('canvas'),save=get('Save')
   function draw(){
     const k=get('Lab').value,n=Number(get('Span').value),last=get('Day').value,tall=get('Size').value==='tall'
     get('Day').min=rows[n].date
     const idx=rows.findIndex(r=>r.date===last),info=describe(rows,idx,k,n,events)
     save.disabled=!info;canvas.hidden=!info
+    get('Link').hidden=!info
+    if(info)get('Link').href='?lab='+k+'&day='+last+'&days='+n+'#cards'
     get('Source').hidden=!info?.event
     get('Summary').textContent=info?.summary||'Select a date with both the start and end scores available.'
     if(!info)return

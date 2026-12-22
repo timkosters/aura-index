@@ -1,5 +1,5 @@
 import {dayPT,shift} from './collect.mjs'
-import {labs} from '../docs/index.mjs'
+import {labs,qualified} from '../docs/index.mjs'
 
 // Only the digest of a high-entropy, dedicated uploader secret is provisioned.
 // The Grok cloud computer holds the original. No X or Cloudflare credentials.
@@ -63,4 +63,15 @@ export async function ingest(request,observations){
   catch(e){return reply(422,{error:e instanceof SyntaxError?'Malformed JSON':e.message})}
   const {status,...data}=await observations().acceptSample(record)
   return reply(status,data)
+}
+
+// The X collector is optional. A missed delivery is visible without holding
+// up the base close. Compare the receipt to yesterday in Pacific time.
+export function delivery(now,through,sample){
+  const date=shift(dayPT(now),-1)
+  const valid=sample?.date===date&&qualified(sample)
+  const state=date<'2026-12-22'?'calibration':valid?'received':
+    through>=date?'missed':Number(hourPT.format(now))>=7?'late':'pending'
+  return {date,state,received:valid?sample.received:null,
+    counts:valid?Object.fromEntries(labs.map(k=>[k,sample.labs[k].count])):null}
 }

@@ -1,6 +1,6 @@
 import {DurableObject} from 'cloudflare:workers'
 import {dayPT,shift,watch,closeDays,publishable,failure,contexts} from './collect.mjs'
-import {canReceive,ingest} from './social.mjs'
+import {canReceive,ingest,delivery} from './social.mjs'
 import {labs} from '../docs/index.mjs'
 import {csv,edition,scorecard} from './edition.mjs'
 import {usageDay,nextUsage} from './choice.mjs'
@@ -139,12 +139,13 @@ export class Observations extends DurableObject {
     if(path==='/api/health'){
       // Bootstrap exactly once for this collector version. Requests cannot
       // set parameters, schedule additional work or trigger repeated retries.
-      const revision='x-v0.4.0'
+      const revision='x-v0.4.1'
       if(!this.fetchOne('bootstrap',revision)){
         this.save('bootstrap',{at:Date.now()},revision)
         this.ctx.waitUntil(this.tick())
       }
-      return health
+      const now=Date.now()
+      return health&&{...health,xDelivery:delivery(now,this.through(),this.fetchOne('social',shift(dayPT(now),-1)))}
     }
     if(path==='/api/watch'){
       const h=this.fetchOne('watch')
@@ -177,7 +178,7 @@ export default {
       return ingest(request,()=>ctx.exports.Observations.getByName('aura'))
     }
     if(!['GET','HEAD'].includes(request.method)||!endpoints.includes(u.pathname))return new Response('Not found',{status:404})
-    const key=new Request(u.origin+u.pathname+'?edition=040')
+    const key=new Request(u.origin+u.pathname+'?edition=041')
     const cache=caches.default
     const hit=['/api/health','/api/social'].includes(u.pathname)?null:await cache.match(key)
     if(hit)return hit
@@ -186,7 +187,7 @@ export default {
     const isCsv=u.pathname.endsWith('.csv')
     const response=new Response(isCsv?data:json(data),{headers:{
       'Content-Type':isCsv?'text/csv; charset=utf-8':'application/json; charset=utf-8',
-      'Cache-Control':'public, max-age=60, s-maxage=120','X-Content-Type-Options':'nosniff',
+      'Cache-Control':['/api/health','/api/social'].includes(u.pathname)?'no-store':'public, max-age=60, s-maxage=120','X-Content-Type-Options':'nosniff',
       'Access-Control-Allow-Origin':'*'}})
     if(!['/api/health','/api/social'].includes(u.pathname))ctx.waitUntil(cache.put(key,response.clone()))
     return response
