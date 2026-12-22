@@ -6,3 +6,8 @@ __pycache__/
 node_modules/
 .openai/
 .vercel/
+
+.cloudflare/
+.wrangler/
+dist/
+.dev.vars*

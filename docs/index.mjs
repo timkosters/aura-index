@@ -71,3 +71,21 @@ export function eventTest(rows,events,labels) {
     return [{date:rows[t].date,id,title,sign,change,match:sign==='positive'?change>0:change<0}]
   })
 }
+
+// Evaluate on weekly starts separately. One row per weekday, using only
+// starts with three unambiguous leaders. Rows share observations across days.
+export function weeklyTest(rows){
+  const days=Array.from({length:7},()=>({n:0,mix:0,tone:0}))
+  for(let i=0;i+7<rows.length;i++){
+    const mix=leader(rows[i]),tone=leader(rows[i],0),future=leader(rows[i+7],0)
+    if(!mix||!tone||!future)continue
+    const d=days[new Date(rows[i].date+'T12:00Z').getUTCDay()]
+    d.n++
+    d.mix+=Number(mix===future)
+    d.tone+=Number(tone===future)
+  }
+  return days
+}
+export function sampleCoverage(raw,min){
+  return raw.filter(r=>labs.every(k=>r[k].eligible>=min&&signals(r[k]).sentiment!=null)).length
+}

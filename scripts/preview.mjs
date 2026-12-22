@@ -16,9 +16,9 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'})
   res.end('<body><script type="module">import {build,labs} from "./index.mjs";'+
     'import {imageFile} from "./plot.mjs";const rows=build('+JSON.stringify(raw.slice(-30))+');'+
-    'const order=[...labs].sort((a,b)=>rows.at(-1)[b].score-rows.at(-1)[a].score);'+
+    'const order=[...labs].sort((a,b)=>rows.at(-1)[b].sentiment-rows.at(-1)[a].sentiment);'+
     'const reader=new FileReader();reader.onload=()=>document.body.textContent=reader.result;'+
-    'reader.readAsDataURL(await imageFile(rows,order,"score"));</script></body>')
+    'reader.readAsDataURL(await imageFile(rows,order,"sentiment"));</script></body>')
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 try {

@@ -1,7 +1,5 @@
-name: Aura hourly watch
+name: Legacy hourly collector (manual only)
 on:
-  schedule:
-    - cron: '11,47 * * * *'
   workflow_dispatch:
 
 permissions: {}

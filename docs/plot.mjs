@@ -1,7 +1,7 @@
 import {labs} from './index.mjs'
 export const names={chatgpt:'OpenAI',claude:'Anthropic',gemini:'Google',grok:'xAI'}
 export const products={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',grok:'Grok'}
-export const words={score:'Aura score',market:'Market price',sentiment:'Sentiment'}
+export const words={sentiment:'Aura · daily tone',market:'Kalshi · 2026',score:'Original 75 / 25'}
 export const format=(v,key='score')=>v==null?'–':(Math.round(v*10000)/10000+1e-9).toFixed(1)+(key==='market'?'%':'')
 export const date=(d,year=false)=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:year?'numeric':undefined,timeZone:'UTC'})
 export const colors=light=>light?['#00836e','#c84c1b','#245dcc','#933dd5']:['#44e5bd','#ff945f','#70aaff','#c293ff']

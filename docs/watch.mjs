@@ -1,7 +1,11 @@
 import {labs} from './index.mjs'
 
-// A separate branch updates without changing the reviewed score files.
-export const reportUrl='https://raw.githubusercontent.com/timkosters/aura-index/refs/heads/codex/hourly/watch.json'
+// A static mirror or local preview can read the same public Worker.
+export const api=locationHost()+'/api/'
+function locationHost(){
+  return globalThis.location?.hostname==='lab-aura-index.edge-city-track-record.workers.dev'?'':'https://lab-aura-index.edge-city-track-record.workers.dev'
+}
+export const reportUrl=api+'watch'
 export async function latestWatch(){
   const r=await fetch(reportUrl,{signal:AbortSignal.timeout(9000),credentials:'omit',cache:'no-store'})
   if(!r.ok)throw Error('Hourly feed unavailable')

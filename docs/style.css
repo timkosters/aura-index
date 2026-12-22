@@ -207,3 +207,63 @@ footer.wrap{font-size:12px;flex-wrap:wrap;margin-top:34px}
 .reviews span{color:var(--muted);font-size:12px}
 @media(max-width:1000px){.meters{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){#watch{padding:16px}#watch h2{font-size:18px}#watch .row{flex-wrap:wrap;gap:6px}.meters{grid-template-columns:1fr;gap:5px}.meters>div{padding:9px 12px}}
+
+.versionNote{font-size:12px;color:var(--dim);margin:11px 3px 0}
+.versionNote a,#drivers a,#watch a{color:var(--accent)}
+.sampleCount{background:color-mix(in srgb,var(--panel) 86%,transparent);border-radius:5px;padding:2px 5px;color:var(--fg)}
+#candles,#drivers{margin-top:22px;padding:25px 27px}
+#drivers{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:7%;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--c) 9%,var(--panel)),var(--panel) 72%)}
+#drivers .kicker{color:var(--c)}
+#drivers h2{margin:7px 0 9px}
+#drivers strong{font-size:32px;letter-spacing:-.045em;font-weight:550}
+#drivers small{font-size:14px;font-weight:400;letter-spacing:0;color:var(--dim)}
+#drivers p{margin:10px 0;font-size:14px}
+.contrib{margin:8px 0;background:var(--accent);height:12px;border-radius:6px;overflow:hidden}
+.contrib span{display:block;background:var(--c);width:43%;height:100%;border-right:3px solid var(--panel)}
+.cControls{margin:18px 0 12px;flex-wrap:wrap}
+#readout{display:flex;gap:15px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+#readout b{color:var(--fg);font-weight:510}
+#bars{touch-action:pan-y;cursor:crosshair}
+#bars svg{display:block;max-width:100%}
+#cNote{font-size:13px;margin-top:13px}
+#watch .row{flex-wrap:wrap;gap:5px}
+#watch table{margin:10px 0}
+#watch td small{margin-left:6px}
+#watch td a{margin-left:6px}
+#watch .mean{font-weight:600;background:var(--control)}
+#watch details{margin-top:16px;border-top:1px solid var(--line);padding-top:15px}
+#watch summary{cursor:pointer;font-weight:510}
+#watch details td:first-child{max-width:min(53vw,490px);white-space:normal;overflow-wrap:anywhere}
+#watch details td:first-child small{display:block;margin:3px 0}
+#watch details td:first-child a{margin-left:0}
+.funnel{display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0;border:1px solid var(--line);border-radius:13px;background:linear-gradient(113deg,var(--control),var(--panel))}
+.funnel div{font-size:13px;color:var(--muted);padding:15px 22px}
+.funnel div+div{border-left:1px solid var(--line)}
+.funnel b{color:var(--fg);display:block;font-size:27px;font-weight:540;letter-spacing:-.04em}
+@media(max-width:760px){
+  #drivers{grid-template-columns:1fr;gap:14px}
+  #drivers,#candles,#watch{padding:17px 15px;margin-top:16px}
+  #drivers p{font-size:13px}
+  .funnel{grid-template-columns:1fr 1fr}
+  .funnel div{padding:12px;font-size:12px}
+  .funnel div:nth-child(3){border-left:0}
+  .funnel div:nth-child(n+3){border-top:1px solid var(--line)}
+  .funnel b{font-size:22px}
+  #readout{gap:4px 8px;font-size:12px;min-height:42px}
+  #readout>b{width:100%}
+  .cControls{gap:10px}
+  .cControls .chips button{font-size:12px;padding:0 10px}
+  .sampleCount{font-size:10px;padding:0 3px}
+  .heading select{font-size:11px;max-width:120px}
+}
+@media(max-width:380px){.controls .chips button{padding:0 5px}.heading select{max-width:100px}.delta{gap:3px}.card{padding:10px}.delta b svg{display:none}}
+
+@media(max-width:680px){
+  .selected thead{display:none}
+  .selected tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 0;border-bottom:1px solid var(--line);width:100%}
+  .selected tbody,.selected table{display:block}
+  .selected td{border:0;padding:4px 2px;text-align:left;font-size:13px;white-space:normal}
+  .selected td:first-child{grid-column:1/-1;font-size:14px}
+  .selected td[data-name]:before{display:block;content:attr(data-name);color:var(--c);font-size:11px;font-weight:450}
+}
+@media(max-width:360px){.selected td[data-name]:before{font-size:10px}.selected td{font-size:12px}}
