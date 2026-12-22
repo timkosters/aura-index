@@ -90,18 +90,54 @@ export function sampleCoverage(raw,min){
   return raw.filter(r=>labs.every(k=>r[k].eligible>=min&&signals(r[k]).sentiment!=null)).length
 }
 
-// v0.3. Use a common scale, with 25% reported use mapping to 50.
+// v0.4. Use a common scale, with 25% reported use mapping to 50.
 // One decimal is the published precision, including for ranks and changes.
-export const useWeight=40
+export const useWeight=20
 export const round1=n=>Math.round(n*10+1e-8)/10
 const day=86400000
-export function composite({sentiment,pull},w=useWeight){
-  if(!valid(w))throw Error('Invalid weight')
-  if(w===0)return sentiment
-  if(w===100)return valid(pull)?round1(pull):null
-  return valid(sentiment)&&valid(pull)?round1(((100-w)*sentiment+w*pull)/100):null
+// Accept an entire day or none. Never infer missing evaluations or count a pilot.
+export function qualified(sample){
+  return sample?.pilot===false&&labs.every(k=>{
+    const r=sample.labs?.[k]
+    if(!Array.isArray(r?.bins)||r.bins.length!==4)return false
+    if(!Array.isArray(r.slots)||r.slots.length!==12||r.slots.some(n=>!Number.isInteger(n)||n<1||n>15))return false
+    let count=0,seen=0
+    for(const [i,b] of r.bins.entries()){
+      if(!b||![b.p,b.n,b.m,b.seen].every(x=>Number.isInteger(x)&&x>=0))return false
+      const n=b.p+b.n+b.m
+      if(n<2||n>b.seen||b.seen<20||b.seen>45)return false
+      const slot=i*3
+      if(b.seen!==r.slots.slice(slot,slot+3).reduce((a,c)=>a+c))return false
+      count+=n;seen+=b.seen
+    }
+    return count>=20&&count===r.count&&seen===r.seen
+  })
 }
-export function measure(raw,history,{window=14,w=useWeight,cap=true}={}){
+export function xReading(samples,k){
+  let x=0,xCount=0,xSeen=0
+  for(const d of samples){
+    const r=d.labs[k]
+    xCount+=r.count;xSeen+=r.seen
+    for(const b of r.bins)x+=25*(b.p+.5*b.m+2)/(b.p+b.m+b.n+4)
+  }
+  const days=samples.length
+  return {x:days?x/days:null,xDays:days,xWeight:days/12,xCount,xSeen}
+}
+export function weights({xWeight=0},w=useWeight){
+  return {tone:(1-xWeight)*(100-w),use:(1-xWeight)*w,x:xWeight*100}
+}
+export function composite({sentiment,pull,x,xWeight=0},w=useWeight){
+  if(!valid(w)||!Number.isFinite(xWeight)||xWeight<0||xWeight>.25)throw Error('Invalid weight')
+  if((w<100&&!valid(sentiment))||(w>0&&!valid(pull))||(xWeight>0&&!valid(x)))return null
+  const base=((100-w)*(sentiment??0)+w*(pull??0))/100
+  return round1((1-xWeight)*base+xWeight*(x??0))
+}
+export function measure(raw,history,{window=14,w=useWeight,cap=true,social=[]}={}){
+  const byDate=new Map()
+  for(const sample of social)if(qualified(sample)){
+    if(byDate.has(sample.date))throw Error('Duplicate X day')
+    byDate.set(sample.date,sample)
+  }
   if(!Number.isInteger(window)||window<1)throw Error('Invalid window')
   const index=new Map()
   for(let i=0;i<history.length;i++){
@@ -110,6 +146,7 @@ export function measure(raw,history,{window=14,w=useWeight,cap=true}={}){
     index.set(d.date,i)
   }
   return build(raw).map(row=>{
+    const recent=byDate.size?[0,1,2].map(lag=>byDate.get(new Date(Date.parse(row.date)-lag*day).toISOString().slice(0,10))).filter(Boolean):[]
     const i=index.get(row.date)
     const range=i>=window-1?history.slice(i-window+1,i+1):[]
     const ok=range.length===window&&Date.parse(row.date)-Date.parse(range[0].date)===(window-1)*day&&
@@ -122,8 +159,9 @@ export function measure(raw,history,{window=14,w=useWeight,cap=true}={}){
     for(const [j,k] of labs.entries()){
       const m=row[k],reports=counts[j]
       const pull=ok&&total>=20?100*Math.sqrt((reports+5)/(total+20)):null
-      Object.assign(m,{reports,total,pull})
+      Object.assign(m,{reports,total,pull},xReading(recent,k))
       m.aura=composite(m,w)
+      m.xAdjustment=m.aura==null?null:round1(m.aura-composite({...m,xWeight:0},w))
     }
     return row
   })
@@ -182,5 +220,6 @@ export function breakdown(rows,i,k,n){
   const net=move(rows,i,k,n)
   if(net==null)return null
   const tone=round1((1-useWeight/100)*move(rows,i,k,n,'sentiment'))
-  return {tone,use:round1(net-tone),net}
+  const x=move(rows,i,k,n,'xAdjustment')
+  return {tone,use:round1(net-tone-x),x,net}
 }

@@ -99,7 +99,7 @@ export async function imageFile(rows,visible,key){
     content+=dot(p,144,6,c)+label(p+17,151,names[k]+'   '+format(rows.at(-1)[k][key],key),c,22,'start',600)
   })
   content+='<g transform="translate(55 181)">'+chart.body+'</g>'
-  content+=label(60,597,key==='score'?'75% LLM Vibes sentiment  +  25% Kalshi year-end Arena price':key==='market'?'Kalshi · 2026 year-end Arena contract':key==='sentiment'?'LLM Vibes · daily sentiment':key==='pull'?'Hacker News · 14-day reported use score':key==='change'?'Aura change since '+date(rows[0].date)+'  /  points':'60% user sentiment  +  40% reported use  /  labauraindex.com',muted,17,'start')
+  content+=label(60,597,key==='score'?'75% LLM Vibes sentiment  +  25% Kalshi year-end Arena price':key==='market'?'Kalshi · 2026 year-end Arena contract':key==='sentiment'?'LLM Vibes · daily sentiment':key==='pull'?'Hacker News · 14-day reported use score':key==='change'?'Aura change since '+date(rows[0].date)+'  /  points':'Aura Index v0.4  /  daily closes  /  labauraindex.com',muted,17,'start')
   content+=label(1140,597,'Daily close  /  Pacific time',muted,17,'end')
   const image=new Image()
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(W,H,content))

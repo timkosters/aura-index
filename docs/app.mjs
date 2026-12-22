@@ -1,4 +1,5 @@
-import {measure,move,standings,chartRows} from './index.mjs'
+import {mountCards} from './cards.mjs'
+import {measure,move,standings,chartRows,weights,round1} from './index.mjs'
 import {front,mountChanges,experiment} from './compare.mjs'
 import {evidence} from './evidence.mjs'
 import {mountCandles,forecasts} from './observations.mjs'
@@ -54,7 +55,7 @@ const data=await Promise.all(['daily','events','reactions','labels','breadth','c
       if(!r.ok)throw Error('Daily data unavailable')
       const items=await r.json()
       if(!Array.isArray(items.daily)||items.daily.length<180||!Array.isArray(items.usage))throw Error('Short series')
-      if(standings(measure(items.daily,items.usage).at(-1))[0].rank==null)throw Error("Incomplete standings")
+      if(standings(measure(items.daily,items.usage,{social:items.social}).at(-1))[0].rank==null)throw Error("Incomplete standings")
       return items
     }catch{snapshot=true;const [daily,usage]=await Promise.all(['daily','use'].map(f=>fetch('./data/'+f+'.json').then(r=>r.json())));return {daily,usage}}
   }
@@ -65,10 +66,12 @@ const data=await Promise.all(['daily','events','reactions','labels','breadth','c
   page.innerHTML='<h1>Data unavailable</h1><p>Reload this page or download the <a href="'+api+'daily.csv">daily scores</a>.</p>'
 })
 if(!data)throw Error('Required local data unavailable')
-const [{daily:raw,usage},entries,social,{labels},breadth,bars]=data
-const rows=measure(raw,usage),last=rows.at(-1),events=entries.map(byDay)
+const [{daily:raw,usage,social:samples=[]},entries,social,{labels},breadth,bars]=data
+const rows=measure(raw,usage,{social:samples}),last=rows.at(-1),events=entries.map(byDay)
 const idAt=d=>rows.findIndex(r=>r.date===d)
 const latest=date(last.date,true)
+const mix=weights(last.chatgpt)
+const currentMix=round1(mix.tone)+'% user sentiment · '+round1(mix.use)+'% reported use · '+round1(mix.x)+'% direct X ('+last.chatgpt.xDays+'/3 days)'
 const order=standings(last).map(s=>s.k)
 let windowSize=30,key='aura',visible=[...order],showEvents=true,pinned=null,focusEvent=null
 let feed='events',filter='all',count=5
@@ -116,7 +119,7 @@ async function refreshWatch(){
       added=true
       events.push({day:r.date,id:r.labs[0],title:r.title,text:'From Every’s public feed. The lab match uses title and URL keywords.',url:r.url,type:'Every · Vibe Check',i:events.length})
     }
-    if(added&&$('#feed')){renderFeed();draw()}
+    if(added&&$('#feed')){renderFeed();draw();$('#cards')?.onchange?.()}
   } catch {watchError=true;hourly??=null}
   watchPanel()
 }
@@ -126,7 +129,7 @@ function timeline(){
   const movement=fmtDiff(after.aura-pre.aura)
   page.innerHTML='<section class="intro"><div><h1>AI lab standings</h1><p>Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p></div><div class="date">'+icon('calendar')+'Daily close · '+latest+'<span>PT</span></div></section>'+
   (snapshot?'<p class="neg">Live data unavailable. Showing the December 20 release snapshot.</p>':Date.now()-Date.parse(last.date+'T08:00Z')>58*3600000?'<p class="neg">Daily close overdue. Showing the last verified scores.</p>':'')+
-  '<div class="metricCaption">Scored 0–100 from 60% user sentiment and 40% reported use. <button id="goEvidence">Behind the score ↓</button></div>'+
+  '<div class="metricCaption">'+currentMix+' <button id="goEvidence">Behind the score ↓</button></div>'+
   '<section class="cards" aria-label="Latest scores and seven-day point changes">'+order.map(card).join('')+'</section>'+front(rows)+
   (moves.length?'<p class="versionNote"><strong>Daily moves of 5+ points</strong> &nbsp; '+moves.join(' &nbsp; · &nbsp; ')+'</p>':'')+
   '<section class="panel chart"><div class="row tools"><div class="heading">'+chips([['aura','Level'],['change','Change']],key,'display')+'<label class="select"><select id="signal" aria-label="Chart metric">'+Object.entries(signalNames).filter(([id])=>id!=='change').map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('')+'</select>'+icon('down',15)+'</label></div>'+
@@ -136,7 +139,7 @@ function timeline(){
   '<div id="graph"><div id="lines"></div><div id="targets"></div><div id="tooltip" hidden></div></div>'+
   '<div id="foot"></div></section><div id="examine"></div>'+
   '<div class="versionNote">Daily closes use Pacific time. Select any day for the inputs. <a href="#methodology">Why it changed ↗</a></div>'+
-  '<section class="panel" id="changes"></section><section class="panel" id="evidence"></section><section class="panel" id="candles"></section>'+
+  '<section class="panel" id="changes"></section><section id="cards" class="panel"></section><section class="panel" id="evidence"></section><section class="panel" id="candles"></section>'+
   '<section class="panel case claude"><div><div class="kicker">Dec 18 &nbsp; / &nbsp; Anthropic</div><h2>How wide was the backlash?</h2><p>After Anthropic announced limits on pretraining help, its score changed by <b>'+movement+' points</b> from Dec 17 to 20. Its sentiment component went from 57 to 45. The timing alone cannot tell us why.</p><button class="btn" id="policy">Inspect Dec 18 '+icon('arrow',15)+'</button></div><div class="sample"><h3>Three evening samples on X</h3><p>117 matching posts from 106 accounts</p><div class="stack" aria-hidden="true"></div><div class="breakdown"><span>30 critical</span><span>3 mixed</span><span>55 unclear or reporting</span><span>18 label disagreements</span></div><p>One post per account. Two AI passes agreed on 88 labels, including zero solely supportive posts. This small sample carries zero weight. <a href="#methodology">Sampling details ↗</a></p></div></section><section class="below"><div class="row"><h2>Signals &amp; events</h2><label class="select"><select aria-label="Filter by lab" id="filter"><option value="all">All labs</option>'+order.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select>'+icon('down')+'</label></div><div id="feed"></div></section><details id="marketContext"><summary>Benchmark forecasts <span>Context only · 0 score weight</span></summary><section class="panel" id="watch"></section></details>'
   $('#goEvidence').onclick=()=>$('#evidence').scrollIntoView({block:'center',behavior:'smooth'})
   all('[data-card]').forEach(el=>{
@@ -153,6 +156,7 @@ function timeline(){
   $('#toggle').onclick=()=>{showEvents=!showEvents;clearPin();draw()}
   for(const b of all('[data-display]'))b.onclick=()=>{key=b.dataset.display;clearPin();draw()}
   mountChanges($('#changes'),rows)
+  mountCards($('#cards'),rows,events)
   $('#signal').value=key
   $('#signal').onchange=e=>{key=e.target.value;draw()}
   $('#save').onclick=async e=>{
@@ -255,8 +259,8 @@ function details(){
   const matches=events.filter(e=>e.day===pinned&&showEvents&&visible.includes(e.id))
   box.innerHTML='<section class="panel detail"><div class="row"><h3>'+date(pinned,true)+'</h3><button class="ic" id="unpin" aria-label="Clear selection">'+icon('close',18)+'</button></div>'+
   matches.map(e=>'<p>'+link(e.url,e.type+' · '+e.title)+' &nbsp;'+e.text+'</p>').join('')+
-  '<div class="scroll"><table><thead><tr><th>Product</th><th>Eligible posts</th><th>Aura</th><th>1d</th><th>7d</th><th>Tone</th><th>Use score</th><th>14d reports</th><th>Kalshi YES</th><th>Original 75 / 25</th></tr></thead><tbody>'+
-  visible.map(k=>'<tr><td class="'+k+'"><i></i>'+products[k]+'</td><td>'+(raw[i][k].eligible??'–')+'</td><td>'+format(r[k].aura)+'</td><td>'+fmtDiff(move(rows,i,k,1))+'</td><td>'+fmtDiff(move(rows,i,k))+'</td><td>'+format(r[k].sentiment)+'</td><td>'+format(r[k].pull)+'</td><td>'+(r[k].reports??'–')+'</td><td>'+format(r[k].market,'market')+'</td><td>'+format(r[k].score)+'</td></tr>').join('')+'</tbody></table></div></section>'
+  '<div class="scroll"><table><thead><tr><th>Product</th><th>Eligible posts</th><th>Aura</th><th>1d</th><th>7d</th><th>Tone</th><th>Use score</th><th>14d reports</th><th>Direct X</th><th>X weight</th><th>X evaluations</th><th>Kalshi YES</th><th>Original 75 / 25</th></tr></thead><tbody>'+
+  visible.map(k=>'<tr><td class="'+k+'"><i></i>'+products[k]+'</td><td>'+(raw[i][k].eligible??'–')+'</td><td>'+format(r[k].aura)+'</td><td>'+fmtDiff(move(rows,i,k,1))+'</td><td>'+fmtDiff(move(rows,i,k))+'</td><td>'+format(r[k].sentiment)+'</td><td>'+format(r[k].pull)+'</td><td>'+(r[k].reports??'–')+'</td><td>'+format(r[k].x)+'</td><td>'+round1(r[k].xWeight*100)+'%</td><td>'+r[k].xCount+'</td><td>'+format(r[k].market,'market')+'</td><td>'+format(r[k].score)+'</td></tr>').join('')+'</tbody></table></div></section>'
   $('#unpin').onclick=()=>{clearPin();draw();$('#lines').focus({preventScroll:true})}
 }
 function renderFeed(){
@@ -277,7 +281,7 @@ function renderFeed(){
   if($('.more'))$('.more').onclick=()=>{count+=6;renderFeed()}
 }
 function backtest(){
-  const fullSeries=measure(raw,usage)
+  const fullSeries=measure(raw,usage,{social:samples})
   const rows=build(raw.slice(0,180)),last=rows.at(-1),latest=date(last.date,true),recent=rows.filter(r=>r.date>=fixedMix)
   page.innerHTML='<section class="intro"><div><h1>Backtest</h1><p>Change the weights and see who leads. The published index stays fixed.</p></div></section><section id="trial" class="panel labtest"></section><h2>Original formula archive</h2><p>June 24 to December 20, 2026. Zero market weight reproduces version 0.2.</p>'+
   '<div id="period">'+chips([['full','All '+rows.length+' days'],['recent','Since Sep 28'],['sixty','Last 60 days']],'full','period')+'</div>'+
@@ -333,19 +337,23 @@ function methodology(){
   const repo='https://github.com/timkosters/aura-index'
   const vibes='https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment'
   const market='https://kalshi.com/markets/kxllm1/best-ai-at-the-end-of-2026-arena-ai/kxllm1-26dec31'
-  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Version 0.3.0 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
+  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Version 0.4.0 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
   '<div class="prose"><p class="lede">Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p>'+
   '<p>We would expect people to anticipate a release, recommend the product unprompted, or switch their tools after trying it. A lab can have satisfied users and little cultural pull. It can also dominate the news during a backlash. Coverage and attention alone tell us little about admiration.</p>'+
-  '<p>Two observations guide our estimate. How warmly do people describe the product? How often do people say they actually use it? The second question gives a lab credit for reaching people across discussions, even when its reviews are less glowing.</p>'+
-  '<div class="panel formula"><h3>Aura score · 0 to 100</h3><div><span>60%</span> user sentiment</div><div><span>40%</span> reported use</div><p>Same formula for every lab and day. Each close rounds to one decimal. Ranks and point changes use these published values. A score of 60 is an index level, not a survey percentage.</p></div>'+
+  '<p>We look for product feedback, reports of personal use and direct reactions to the lab. These reflect self-selected online audiences. A score of 60 means 60 index points on a 0–100 scale.</p>'+
+  '<div class="panel formula"><h3>Published mix · '+latest+'</h3><p>'+currentMix+'</p><div><span>80%</span> LLM Vibes sentiment in the base</div><div><span>20%</span> Hacker News use in the base</div><p>Each qualifying day in the last three gives the direct X sample 1/12 of the total, replacing the base proportionally. Three days give 60% sentiment, 15% use and 25% direct X. Missing days leave their share in the base. We apply the same weights to every lab. We round each close once to one decimal, then rank and compare.</p></div>'+
+  '<h2>How we sample X</h2><p>'+(samples.some(s=>s.pilot===false)?'Daily samples use Grok Bot to search':'We have tested Grok Bot in a pilot. The proposed daily sample searches')+' for public posts in English using lab names and product aliases such as Claude Code, Google Gemini, ChatGPT and Grok Imagine. Each of 12 searches per lab covers the first hour of a two-hour Pacific slot. We take up to 15 of the newest results per search, excluding replies and reposts. These are snapshots near the ends of the windows. A viral story or repeated campaign can still skew them. English coverage, product name ambiguity, search ranking and the model’s own ties to xAI are limitations.</p>'+
+  '<p>Grok labels endorsement, excitement or switching toward a product as positive. Criticism, lost trust and switching away count as negative. A mixed or neutral evaluation earns half credit. We skip news alone, promotions, official accounts, suspected spam, ambiguous references and mere mentions. Engagement adds no weight. We keep the most recent qualifying post per author and distinct cleaned text per lab per day.</p>'+
+  '<p>Cloudflare checks post timestamps against IDs. All 12 searches must contribute. A missing hour during the spring clock change skips the extra sample. Each six-hour window needs 20–45 results and at least two qualifying posts. Each lab needs at least 20 qualifying authors per day. If any lab falls short, the day contributes zero direct X weight for all four. Each window scores 100 × (positive + ½ mixed + 2) / (qualifying + 4). Four neutral observations temper small samples. We average windows equally, then average qualifying days equally.</p>'+
+  '<p>We accept the previous Pacific day before publication and retain aggregate counts. Calibration stays outside the score. Our first pilot retrieved 397 posts. Only 14 for Gemini and 18 for Grok were evaluations, below the 20-author minimum. We tightened the product queries and tripled the number of time slots. There is no backfill. X weights can change as samples arrive or age out. The X column measures the change in the difference between the published close and the 80/20 base. LLM Vibes also samples X and Hacker News. We cannot remove overlap across feeds or know the full effective weight of each platform. '+link(api+'social','Inspect X sample counts')+'</p>'+
   '<h2>How to read a move</h2><p>Level compares all four labs on the same scale. Change starts every line at zero on the first displayed day. The comparison table uses closes 1, 7 or 30 calendar days apart and separates the contributions. A lab can rise while another stays flat. Its use share can also rise if rivals get fewer reports.</p>'+
   '<h2>What counts as reported use?</h2><p>We search public '+link('https://hn.algolia.com/api','Hacker News comments')+' by Pacific day for Claude, ChatGPT, Codex, GPT, Gemini and Grok. We look for first-person phrases like “I use Claude” or “we pay for ChatGPT”. The '+link(repo+'/blob/main/worker/choice.mjs','exact rules')+' check the product following the verb. ChatGPT, GPT and Codex count for OpenAI. The other three product names map to their own labs.</p>'+
   '<p>We remove duplicate comment IDs, skip quoted paragraphs and count at most one report per author and product family per day. The first match wins. Identical cleaned text counts once for that lab and day. We cap each discussion at three reports per lab per day. An author can recur on another day or report using several labs. A user can also dislike a product they rely on.</p>'+
   '<p>We reserve comments with clear preference or switching phrases for the comparison test. The coded English patterns miss indirect claims, other languages and some aliases. They can mistake a quotation or joke for a personal report. Differences in product names and coverage can affect the result.</p>'+
   '<p>Over 14 complete days, add five reports to each lab to pull small samples toward even shares. Divide each adjusted count by the adjusted total and take 100 times the square root. An even 25% share scores 50. The square root reduces the advantage of dominating one forum. Each day needs results from at least five of six searches and 30 scanned comments across the queries, and the window needs at least 20 qualifying reports across the labs.</p>'+
-  '<h2>Why 60 / 40?</h2><p>These are editorial choices. We tried 7, 14 and 28 days and several weights on the June to October sample. Seven days could have as few as 25 reports. Fourteen days gave us at least 57 while turning over twice as fast as 28 days. We kept sentiment in the majority because the second signal comes from a single, developer-heavy forum. LLM Vibes also samples Hacker News. The sources overlap, and many people never post on either.</p>'+
+  '<h2>Why reduce reported use?</h2><p>These are editorial choices. We tried 7, 14 and 28 days and several weights on the June to October sample. Seven days could have as few as 25 reports. Fourteen days gave us at least 57 while turning over twice as fast as 28 days. We reduced the 40% direct weight in v0.3 to a maximum of 20% because one developer forum overrepresents programmers. The timeline applies the updated formula throughout. The new X allocation is an experimental judgment. The replay predates direct X collection.</p>'+
   '<p>We questioned Google’s lead before developing this version. We kept the same rules for all labs, then checked separate preference statements from November 1 through December 19. This is a retrospective test using revised archives. A stable order did well, and the test gives little evidence that we can anticipate swings. <a href="#backtest">Inspect the results and change the weights ↗</a></p>'+
-  '<h2>What changed for Google?</h2><p>From October to November 2026, Google’s average sentiment rose from 61.2 to 69.3. Its use score barely moved, from 38.0 to 38.1. The combined score rose from 51.9 to 56.8. On December 20, tone was 73 and Google had 15 of 112 reports. Adjusting to 20 of 132 gives 38.9 for use. Together those signals gave Google 59.4.</p>'+
+  '<h2>What changed for Google?</h2><p>From October to November 2026, Google’s average sentiment rose from 61.2 to 69.3. Its use score barely moved, from 38.0 to 38.1. The combined score rose from 56.6 to 63.0. On December 20, tone was 73 and Google had 15 of 112 reports. Adjusting to 20 of 132 gives 38.9 for use. Together those signals gave Google 66.2.</p>'+
   '<h2>Why exclude prediction markets?</h2><p>The original mix gave online reaction 75% and one year-end bet 25%. On Dec 15, Gemini’s tone rose from 72 to 73, adding 0.75 points to the blend. The year-end bet took away 18.30 points. Google lost 17.55 points overall. The bet measures expectations about a leaderboard. Markets, benchmark results and Every reviews carry zero weight in the current formula.</p>'+
   '<p>In the original 180-day <a href="#backtest">backtest</a>, the blend anticipated the next week’s tone leader 84 times in 142 eligible comparisons. Carrying today’s tone leader forward worked 81 times. Those overlapping dates and revised histories provide weak evidence for adding a forecast. We have no independent measure of true public opinion here.</p>'+
   '<h2>Which products stand in for each lab?</h2><div class="scroll"><table><thead><tr><th>Lab</th><th>LLM Vibes</th><th>Kalshi suffix</th></tr></thead><tbody>'+
@@ -369,20 +377,21 @@ function methodology(){
   '<h2>Why can a lab look unusually strong?</h2><p>LLM Vibes weights each product by its own trailing 28-day mix. Each lab reaches a different audience. Gemini shared Claude’s X search until December 10 and drew around ten relevant X posts per day there. A smaller, enthusiastic audience can still earn a high tone score. From October 22 through December 20 Gemini averaged about 69 eligible posts a day and Claude about 138. <a href="#backtest">Inspect the contributions.</a></p>'+
   '<h2>Review monitoring</h2><p>The '+link(reportUrl,'hourly check')+' reads Every’s series page and RSS feed. A title or URL that matches one lab creates a linked annotation. Keyword matches can miss or misidentify a product. Automatic labels stay outside the historical review test.</p>'+
   '<h2>Reviews, news and X</h2><p>The timeline marks selected publication dates from '+link('https://every.to/vibe-check','Every’s Vibe Checks')+', lab announcements and market reporting. Each links to the source. Grok searched X for contrasting examples. We paraphrased those reported views and linked the returned posts for inspection. We checked the ten post IDs and author handles directly on X. Summaries and model labels can still misread a view.</p>'+
-  '<p>Gemini Decision 2 labeled each summary as positive, negative, mixed or neutral. Labels reflect the summary alone. We hid one negative X label because the author supported the restriction while questioning the lab’s own access. The original label is in the download. The curated posts and reviews carry zero weight, avoiding a second vote for X. A coincident move cannot establish what caused it.</p>'+
+  '<p>Gemini Decision 2 labeled each summary as positive, negative, mixed or neutral. Labels reflect the summary alone. We hid one negative X label because the author supported the restriction while questioning the lab’s own access. The original label is in the download. The curated posts and reviews carry zero weight. A coincident move cannot establish what caused it.</p>'+
   '<h2>The Anthropic case study</h2><p>We searched English-language X posts for Anthropic or Claude alongside pretraining, pre-training or pre training, excluding retweets. X returned 40 results per query. The post timestamps put them in brief windows between 10:49 p.m. and midnight Pacific on December 18, 19 and 20. Those timestamps differed from the requested date filters, so we used the actual times.</p>'+
   '<p>Of 120 posts, 117 had both terms in their own text. The five most active accounts contributed 16. After removing links and handles, we kept one recent, distinct text per account. Gemini Decision 2 classified 106 texts twice. The second pass reversed the order and used a stricter test for personal opinion. The passes share a model and can share errors. The 18 disagreements stay separate. The ten illustrative X posts elsewhere on this page came from a separate search.</p>'+
   '<p>These are short late-night samples. Selection, syndication, bots and keyword choices can skew them. The exercise measures breadth within those windows. <a href="./data/breadth.json" download>Download exact windows, prompts and counts.</a></p>'+
-  '<h2>Reproduce the numbers</h2><p>Download the <a href="'+api+'index" download>daily inputs and use report counts</a>, <a href="'+api+'daily.csv" download>scores</a>, <a href="./data/labels.json" download>label criteria</a> and <a href="./data/backtest.json" download>original 75 / 25 tests</a>. The '+link(repo+'/blob/main/docs/index.mjs','scoring code')+' runs in both the browser and the test suite. The '+link(repo+'/blob/main/worker/collect.mjs','collector')+' shows the exact source queries.</p></div>'
+  '<h2>Reproduce the numbers</h2><p>Download the <a href="'+api+'index" download>daily inputs, use reports and X counts</a>, <a href="'+api+'daily.csv" download>scores</a>, <a href="./data/labels.json" download>label criteria</a> and <a href="./data/backtest.json" download>original 75 / 25 tests</a>. The '+link(repo+'/blob/main/docs/index.mjs','scoring code')+' runs in both the browser and the test suite. The '+link(repo+'/blob/main/worker/collect.mjs','collector')+' shows the exact source queries.</p></div>'
 }
 function route(){
   resize?.disconnect();redraw=null
   const tab=['backtest','methodology'].includes(location.hash.slice(1))?location.hash.slice(1):'timeline'
-  all('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+  all('nav a').forEach(a=>a.hash===(location.hash==='#cards'?'#cards':'#'+tab)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
   document.title='Aura Index · '+(tab==='timeline'?'AI lab standings':tab[0].toUpperCase()+tab.slice(1))
   page.classList.toggle('article',tab!=='timeline')
   ;({timeline,methodology,backtest})[tab]()
-  window.scrollTo(0,0)
+  if(location.hash==='#cards')$('#cards').scrollIntoView()
+  else window.scrollTo(0,0)
 }
 window.addEventListener('hashchange',route)
 route()

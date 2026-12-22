@@ -1,11 +1,12 @@
 import {DurableObject} from 'cloudflare:workers'
 import {dayPT,shift,watch,closeDays,publishable,failure,contexts} from './collect.mjs'
+import {canReceive,ingest} from './social.mjs'
 import {labs} from '../docs/index.mjs'
 import {csv,edition,scorecard} from './edition.mjs'
 import {usageDay,nextUsage} from './choice.mjs'
 import reports from '../docs/data/use.json'
 import seed from '../docs/data/daily.json'
-const endpoints=['/api/index','/api/watch','/api/daily','/api/status','/api/daily.csv','/api/forecasts','/api/health']
+const endpoints=['/api/social','/api/index','/api/watch','/api/daily','/api/status','/api/daily.csv','/api/forecasts','/api/health']
 const json=obj=>JSON.stringify(obj)
 export class Observations extends DurableObject {
   constructor(ctx,env){
@@ -25,7 +26,7 @@ export class Observations extends DurableObject {
   }
   through(){return this.db.exec("SELECT MAX(k) AS latest FROM records WHERE kind='daily'").one().latest||seed.at(-1).date}
   index(){
-    return edition(seed.concat(this.list('daily')),reports.concat(this.list('usage')))
+    return edition(seed.concat(this.list('daily')),reports.concat(this.list('usage')),this.list('social'))
   }
   async tick(){
     if(this.running)return this.running
@@ -119,18 +120,26 @@ export class Observations extends DurableObject {
     }
     const card=scorecard(this.index().rows)
     if(card.through<due)issues.push('Composite close overdue')
-    const status={through:card.through,toneThrough:through,due,moves:card.moves,version:card.version,
+    const status={xDays:card.xDays,weights:card.weights,through:card.through,toneThrough:through,due,moves:card.moves,version:card.version,
       probe:this.fetchOne('probe'),useProbe:this.fetchOne('useProbe'),ranAt:new Date(now).toISOString(),hour:previous?.hour||null,
       issues:[...new Set([...issues,...(previous?.issues||[])])]}
     this.save('health',status)
     return status
   }
+  acceptSample(record){
+    const day=record.date
+    if(this.fetchOne('social',day))return {status:409,error:'Already recorded'}
+    if(!canReceive(day,this.through(),Date.now()))return {status:409,error:'Closed or outside collection window'}
+    this.save('social',record,day)
+    return {status:201,day,counts:labs.map(k=>record.labs[k].count)}
+  }
   async read(path){
+    if(path==='/api/social')return {samples:this.list('social')}
     const health=this.fetchOne('health')
     if(path==='/api/health'){
       // Bootstrap exactly once for this collector version. Requests cannot
       // set parameters, schedule additional work or trigger repeated retries.
-      const revision='use-v0.3.0-r2'
+      const revision='x-v0.4.0'
       if(!this.fetchOne('bootstrap',revision)){
         this.save('bootstrap',{at:Date.now()},revision)
         this.ctx.waitUntil(this.tick())
@@ -146,7 +155,7 @@ export class Observations extends DurableObject {
     }
     if(path==='/api/daily')return seed.concat(this.list('daily'))
     const data=this.index()
-    if(path==='/api/index')return {daily:data.daily,usage:data.usage}
+    if(path==='/api/index')return {daily:data.daily,usage:data.usage,social:data.social}
     if(path==='/api/daily.csv')return csv(data)
     const card=scorecard(data.rows)
     for(const k of labs)card.current[k].posts=data.daily.at(-1)[k].eligible
@@ -164,10 +173,13 @@ export default {
       u.hostname='labauraindex.com';u.protocol='https:'
       return Response.redirect(u.href,301)
     }
+    if(request.method==='POST'&&u.pathname==='/api/social'&&u.protocol==='https:'&&u.hostname==='labauraindex.com'&&!u.search){
+      return ingest(request,()=>ctx.exports.Observations.getByName('aura'))
+    }
     if(!['GET','HEAD'].includes(request.method)||!endpoints.includes(u.pathname))return new Response('Not found',{status:404})
-    const key=new Request(u.origin+u.pathname+'?edition=030')
+    const key=new Request(u.origin+u.pathname+'?edition=040')
     const cache=caches.default
-    const hit=u.pathname==='/api/health'?null:await cache.match(key)
+    const hit=['/api/health','/api/social'].includes(u.pathname)?null:await cache.match(key)
     if(hit)return hit
     const data=await ctx.exports.Observations.getByName('aura').read(u.pathname)
     if(!data)return new Response('Waiting for first check',{status:503})
@@ -176,7 +188,7 @@ export default {
       'Content-Type':isCsv?'text/csv; charset=utf-8':'application/json; charset=utf-8',
       'Cache-Control':'public, max-age=60, s-maxage=120','X-Content-Type-Options':'nosniff',
       'Access-Control-Allow-Origin':'*'}})
-    if(u.pathname!=='/api/health')ctx.waitUntil(cache.put(key,response.clone()))
+    if(!['/api/health','/api/social'].includes(u.pathname))ctx.waitUntil(cache.put(key,response.clone()))
     return response
   }
 }

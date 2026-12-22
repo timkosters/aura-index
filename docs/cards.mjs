@@ -1,0 +1,157 @@
+import {breakdown,labs,move} from './index.mjs'
+import {aura} from './art.mjs'
+import {names,color,format,date} from './plot.mjs'
+
+const signed=v=>(v<0?'−':v>0?'+':'')+format(Math.abs(v))
+const bySize=(a,b)=>Math.abs(b[1])-Math.abs(a[1])
+export function describe(rows,i,k,n,events){
+  const d=breakdown(rows,i,k,n)
+  if(!d)return null
+  const start=rows[i-n],end=rows[i]
+  const event=events.filter(e=>e.id===k&&e.day>start.date&&e.day<=end.date)
+    .sort((a,b)=>b.day.localeCompare(a.day)||Number(a.type.startsWith('Every'))-Number(b.type.startsWith('Every')))[0]
+  const components=[['User sentiment',d.tone],['Reported use',d.use],['Direct X adjustment',d.x]].sort(bySize)
+  const [driver,points]=components[0]
+  const unit=Math.abs(points)===1?' point':' points'
+  const headline=points===0?'Each component held steady.':driver+(points>0?' added ':' took ')+format(Math.abs(points))+unit+(points>0?'.':' off the score.')
+  const label=event?.title.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&#39;',"'").replaceAll('&quot;','"').replaceAll('&amp;','&')
+  const context=event&&label.length<60?date(event.day)+'   /   '+(event.type.startsWith('Every')?'Every reviewed '+label:label):null
+  const summary=names[k]+' '+signed(d.net)+(Math.abs(d.net)===1?' point in ':' points in ')+n+(n===1?' day':' days')+', from '+format(start[k].aura)+' to '+format(end[k].aura)+'. '+headline
+  return {d,start,end,components,headline,summary,context,event,label}
+}
+
+function paint(canvas,rows,i,k,n,info,tall){
+  const width=canvas.width=tall?1080:1600,height=canvas.height=tall?1350:900
+  const ctx=canvas.getContext('2d'),accent=color(k,false),white='#f4f5fa',muted='#b5b7c8'
+  const margin=tall?68:82,right=width-margin
+  const {start,end,d,components,context}=info
+  const text=(str,x,y,size,weight=520,fill=white,align='left',max=width-2*margin,tracking=0)=>{
+    ctx.fillStyle=fill;ctx.textAlign=align;ctx.letterSpacing=tracking+'px'
+    ctx.font=weight+' '+size+'px Geist, sans-serif'
+    ctx.fillText(str,x,y,max)
+    return ctx.measureText(str).width
+  }
+  const line=(x,y,x2,y2,ink,w=1.5)=>{
+    ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()
+  }
+  const dot=(x,y,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()}
+  ctx.fillStyle='#090b13';ctx.fillRect(0,0,width,height)
+  const cx=tall?880:1260,cy=tall?329:236
+  const light=ctx.createRadialGradient(cx,cy,30,cx,cy,920)
+  light.addColorStop(0,accent+'38');light.addColorStop(1,accent+'00')
+  ctx.fillStyle=light;ctx.fillRect(0,0,width,height)
+  const artwork=document.createElement('canvas')
+  aura(artwork,labs.indexOf(k))
+  const size=tall?495:587
+  ctx.drawImage(artwork,cx-size/2,cy-size/2,size,size)
+  const brand=tall?88:79
+  for(let j=0;j<3;j++){
+    ctx.strokeStyle=[accent,white,accent][j];ctx.lineWidth=3
+    ctx.beginPath();ctx.ellipse(margin+23,brand-12,22,11,j*Math.PI/3,0,Math.PI*2);ctx.stroke()
+  }
+  text('Aura Index',margin+62,brand,36,620,white,'left',260,-1.4)
+  text(n+'D   /   '+date(end.date,true).toUpperCase()+'   PT',tall?right:935,brand-3,24,570,white,'right',570,2)
+  text(names[k],margin,tall?232:180,tall?88:74,545,white,'left',tall?600:850,-3.5)
+  const valueY=tall?425:343
+  const endX=margin+text(signed(d.net),margin-6,valueY,tall?179:182,560,accent,'left',650,-8)
+  text('pts',endX+14,valueY-5,58,445,accent,'left',150,-2)
+  const base=tall?514:411
+  text(format(start[k].aura)+'  →  '+format(end[k].aura),margin,base,tall?44:40,505,white,'left',360,-1.5)
+  text('AURA SCORE',margin+(tall?290:271),base-3,22,540,muted,'left',290,2.2)
+
+  // Daily marks stay at true calendar distances. Break the trace across missing values.
+  const series=rows.slice(Math.max(0,i-Math.max(n,14)),i+1)
+  const values=series.map(r=>r[k].aura),valid=values.filter(v=>v!=null)
+  const lo=Math.floor((Math.min(...valid)-1)/5)*5,hi=Math.ceil((Math.max(...valid)+1)/5)*5
+  const top=tall?611:478,bottom=tall?897:668,left=margin+68,first=series.length-1-n
+  const x=j=>left+(right-left)*j/(series.length-1),y=v=>top+(hi-v)*(bottom-top)/(hi-lo)
+  const fill=ctx.createLinearGradient(0,top,0,bottom)
+  fill.addColorStop(0,accent+'51');fill.addColorStop(1,accent+'00')
+  ctx.fillStyle=accent+'09';ctx.fillRect(x(first),top,right-x(first),bottom-top)
+  for(const tick of [hi,(hi+lo)/2,lo]){
+    line(left,y(tick),right,y(tick),'#ffffff28')
+    text(String(tick),left-17,y(tick)+8,22,460,muted,'right',60)
+  }
+  for(const j of [first,values.length-1]){
+    ctx.setLineDash([6,6]);line(x(j),top,x(j),bottom,accent+'99',2);ctx.setLineDash([])
+  }
+  ctx.lineCap='round';ctx.lineJoin='round'
+  for(let j=1;j<values.length;j++){
+    const a=values[j-1],b=values[j]
+    if(a==null||b==null)continue
+    if(j>first){
+      ctx.beginPath();ctx.moveTo(x(j-1),bottom);ctx.lineTo(x(j-1),y(a))
+      ctx.lineTo(x(j),y(b));ctx.lineTo(x(j),bottom);ctx.fillStyle=fill;ctx.fill()
+    }
+    line(x(j-1),y(a),x(j),y(b),j>first?accent:'#73798d',j>first?7:4)
+  }
+  values.forEach((v,j)=>{
+    if(v==null)return
+    const marker=j===first||j===values.length-1
+    if(marker){dot(x(j),y(v),19,accent+'33');dot(x(j),y(v),12,accent)}
+    dot(x(j),y(v),marker?6:j>=first?4.5:3,marker?white:j>=first?accent:'#8c91a4')
+  })
+  const stamp=bottom+43
+  if(first!==0)text(date(series[0].date),left,stamp,24,480,muted)
+  if(n!==1)text(date(start.date),x(first),stamp,25,530,white,first?'center':'left')
+  text((n===1?date(start.date)+' → ':'')+date(end.date),right,stamp,25,530,white,'right')
+  const dy=tall?1033:789
+  line(margin,dy-49,right,dy-49,'#ffffff30')
+  const row=components.filter(([name])=>name!=='Direct X adjustment'||start[k].xDays||end[k].xDays)
+  let offset=margin
+  for(const [label,points] of row){
+    const font=tall?27:29
+    offset+=text(label.replace('Direct X adjustment','X adjustment'),offset,dy,font,440,muted)+14
+    offset+=text(signed(points),offset,dy,font,640,white)+44
+  }
+  if(context){
+    const yy=tall?1120:848
+    const prefix='SAME PERIOD'
+    const shift=text(prefix,margin,yy,22,600,accent,'left',230,1.4)+22
+    text(context,margin+shift,yy,tall?29:28,460,white,'left',right-margin-shift-(tall?0:375))
+  }
+  if(tall){
+    line(margin,1210,right,1210,'#ffffff30')
+    text('Daily closes   /   v0.4',margin,1280,25,490,muted)
+  }
+  text('labauraindex.com',right,tall?1280:848,27,580,white,'right',360)
+}
+
+export function mountCards(el,rows,events){
+  const i=rows.length-1
+  const chosen=labs.map(k=>[k,move(rows,i,k,7)]).sort(bySize)[0][0]
+  el.innerHTML='<div class="cardControls"><h2>Share a move</h2><p>Choose a lab and a date to make a chart with the figures behind the swing.</p>'+
+    '<div class="cardInputs"><label>Lab<select id="cardLab">'+labs.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select></label>'+
+    '<label>Period<select id="cardSpan"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>'+
+    '<label>Last close · PT<input id="cardDay" type="date" min="'+rows[1].date+'" max="'+rows[i].date+'" value="'+rows[i].date+'"></label>'+
+    '<label>Format<select id="cardSize"><option value="wide">16:9 wide</option><option value="tall">4:5 portrait</option></select></label></div>'+
+    '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><button class="btn" id="cardSave">Download PNG ↓</button></div>'+
+    '<div class="cardStage"><canvas role="img"></canvas></div>'
+  const get=id=>el.querySelector('#card'+id)
+  get('Lab').value=chosen
+  const canvas=el.querySelector('canvas'),save=get('Save')
+  function draw(){
+    const k=get('Lab').value,n=Number(get('Span').value),last=get('Day').value,tall=get('Size').value==='tall'
+    get('Day').min=rows[n].date
+    const idx=rows.findIndex(r=>r.date===last),info=describe(rows,idx,k,n,events)
+    save.disabled=!info;canvas.hidden=!info
+    get('Source').hidden=!info?.event
+    get('Summary').textContent=info?.summary||'Select a date with both the start and end scores available.'
+    if(!info)return
+    if(info.event){
+      get('Source').textContent='In the same period · '+info.label+' ↗'
+      get('Source').href=info.event.url
+    }
+    canvas.setAttribute('aria-label',info.summary)
+    paint(canvas,rows,idx,k,n,info,tall)
+    save.onclick=()=>canvas.toBlob(blob=>{
+      if(!blob)return
+      const a=document.createElement('a')
+      a.download='aura-'+names[k].toLowerCase()+'-'+last+'-'+n+'d-'+(tall?'portrait':'wide')+'.png'
+      a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)
+    },'image/png')
+  }
+  el.onchange=draw
+  draw()
+  document.fonts.ready.then(()=>{if(el.isConnected)draw()})
+}

@@ -1,3 +1,4 @@
+import {describe as describeMove} from '../docs/cards.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -57,7 +58,7 @@ test('equal use maps to 50 and the scoring rule is identical for each lab',()=>{
   for(const d of usage)for(const k of labs)d.use[k]={capped:1,authors:1}
   const series=measure(raw,usage)
   for(const k of labs)assert.equal(series.at(-1)[k].pull,50)
-  assert.equal(composite({sentiment:60,pull:50}),56)
+  assert.equal(composite({sentiment:60,pull:50}),58)
   assert.equal(composite({sentiment:60,pull:null}),null)
   assert.throws(()=>composite({},-1))
   assert.equal(composite({sentiment:60,pull:50},0),60)
@@ -75,13 +76,13 @@ test('missing, stale, inadequate or malformed use does not silently change the f
 })
 test('December 20 decomposition, weekly movements, CSV and live API agree',()=>{
   const {gemini:m}=rows.at(-1)
-  assert.deepEqual([m.sentiment,m.reports,m.total,m.aura],[73,15,112,59.4])
+  assert.deepEqual([m.sentiment,m.reports,m.total,m.aura],[73,15,112,66.2])
   assert.equal(m.pull,100*Math.sqrt(20/132))
   const card=scorecard(rows)
-  assert.equal(card.current.gemini.score,59.4)
+  assert.equal(card.current.gemini.score,66.2)
   assert.equal(card.current.gemini.rank,1)
   assert.equal(csv(data).trim().split('\n').length,721)
-  assert.match(csv(data),/2026-12-20,gemini,59.4,/)
+  assert.match(csv(data),/2026-12-20,gemini,66.2,/)
   for(const n of [1,7,30])for(const k of labs)for(const [i] of rows.entries()){
     const d=breakdown(rows,i,k,n)
     if(d)assert.equal(round1(d.tone+d.use),move(rows,i,k,n))
@@ -100,7 +101,9 @@ test('a seven-day chart spans exactly seven changes, with equal starts and signe
 })
 test('reserved statements, frozen rank benchmark and tie handling reproduce',()=>{
   const r=preferenceReplay(rows,h)
-  assert.deepEqual(r,{fixed:25,pairs:30,hits:23,ties:0,reports:38,blocks:7,moves:14,directions:7,flat:1})
+  assert.deepEqual(r,{fixed:25,pairs:30,hits:21,ties:0,reports:38,blocks:7,moves:14,directions:8,flat:0})
+  assert.equal(preferenceReplay(rows,h,40).hits,23)
+  assert.equal(preferenceReplay(rows,h,40).directions,7)
   assert.equal(preferenceReplay(rows,h,0).hits,13)
   assert.equal(preferenceReplay(rows,h,100).hits,24)
   const same=Object.fromEntries(labs.map(k=>[k,{aura:60}]))
@@ -115,4 +118,40 @@ test('a failed day can be repaired, and cannot permanently block new windows',()
   assert.equal(nextUsage('2026-12-21','2026-12-24',present,0),'2026-12-23')
   for(let i=0;i<14;i++)present.add(new Date(Date.parse('2026-12-24')+86400000*i).toISOString().slice(0,10))
   assert.equal(nextUsage('2026-12-21','2027-01-06',present,0),null)
+})
+
+test('direct X needs balanced samples, phases in and out, excludes pilots and reconciles attribution',()=>{
+  const days=raw.slice(-7).map(d=>({date:d.date,pilot:false,labs:Object.fromEntries(labs.map(k=>[k,{
+    slots:Array.from({length:12},(_,i)=>i%3===0?9:8),bins:Array.from({length:4},()=>({p:6,m:2,n:2,seen:25})),seen:100,count:40
+  }]))}))
+  const records=days.slice(0,4)
+  records[0].pilot=true
+  assert.deepEqual(measure(raw,h,{social:records.slice(0,1)}),rows)
+  const full=edition(raw,h,records)
+  const last=full.rows.slice(-7)
+  assert.deepEqual(last.map(d=>d.claude.xDays),[0,1,2,3,2,1,0])
+  const m=last[3].claude
+  assert.equal(m.xCount,120)
+  assert.ok(Math.abs(m.x-100*9/14)<1e-8)
+  assert.deepEqual(scorecard(last.slice(0,4)).weights,{tone:60,use:15,x:25})
+  assert.equal(m.aura,round1(.6*m.sentiment+.15*m.pull+.25*m.x))
+  assert.equal(m.xAdjustment,round1(m.aura-rows.at(-4).claude.aura))
+  for(let i=1;i<7;i++)for(const k of labs){
+    const d=breakdown(last,i,k,1)
+    assert.equal(round1(d.tone+d.use+d.x),d.net)
+  }
+  assert.throws(()=>measure(raw,h,{social:[days[1],days[1]]}))
+  days[6].labs.gemini.bins[0].seen=7
+  assert.deepEqual(measure(raw,h,{social:days.slice(-1)}),rows)
+})
+
+test('cards use published closes, separate context and skip missing comparisons',()=>{
+  const events=[{day:'2026-12-18',id:'claude',title:'Policy change',type:'Policy'},{day:'2026-12-21',id:'claude',title:'Future event',type:'Launch'}]
+  const card=describeMove(rows,rows.length-1,'claude',7,events)
+  assert.equal(card.d.net,-9.4)
+  assert.equal(card.d.tone,-8.8)
+  assert.match(card.summary,/60.5 to 51.1/)
+  assert.match(card.context,/Dec 18 .*Policy change/)
+  assert.equal(describeMove(rows,rows.length-1,'grok',7,events).context,null)
+  assert.equal(describeMove(rows,0,'claude',7,events),null)
 })

@@ -1,4 +1,4 @@
-import {labs} from './index.mjs'
+import {labs,weights,round1} from './index.mjs'
 import {names,products,date,format} from './plot.mjs'
 
 const platforms={appstore:'App Store',twitter:'X',bluesky:'Bluesky',hackernews:'Hacker News',reddit:'Reddit'}
@@ -20,7 +20,7 @@ export function mixRows(src){
 export function evidence(el,k,rows,raw,context,time){
   if(!el||!labs.includes(k))return
   const last=rows.at(-1),current=last[k].sentiment,n=raw.at(-1)[k].eligible,prev=rows.at(-2)[k].sentiment
-  const m=last[k]
+  const m=last[k],w=weights(m),pct=n=>round1(n)+'%'
   const lab=context?.labs?.[k],closed=lab?.closed
   const matches=good(closed)&&closed.date===last.date&&closed.score===current&&closed.eligible===n
   const sample=matches?`${n} of ${closed.total} posts qualified`:`${n??'–'} eligible posts`
@@ -34,8 +34,10 @@ export function evidence(el,k,rows,raw,context,time){
   el.className=`panel ${k}`
   el.innerHTML=`<div class="row"><h2>Behind the score</h2><div class="chips" aria-label="Inspect a product">${labs.map(l=>`<button data-explain="${l}" aria-pressed="${l===k}">${names[l]}</button>`).join('')}</div></div>
     <div class="equation"><div><small>${names[k]} · ${date(last.date)}</small><strong>${format(m.aura)}</strong>Aura</div>
-    <em>=</em><div><small>60% × ${format(current)}</small><strong>${format(.6*current)}</strong>Tone points</div>
-    <em>+</em><div><small>40% × ${format(m.pull)}</small><strong>${format(.4*m.pull)}</strong>Use points</div></div>
+    <em>=</em><div><small>${pct(w.tone)} × ${format(current)}</small><strong>${format(w.tone*current/100)}</strong>Tone points</div>
+    <em>+</em><div><small>${pct(w.use)} × ${format(m.pull)}</small><strong>${format(w.use*m.pull/100)}</strong>Use points</div>
+    ${m.xDays?`<em>+</em><div><small>${pct(w.x)} × ${format(m.x)}</small><strong>${format(m.xWeight*m.x)}</strong>Direct X points</div>`:''}</div>
+    <p class="useText"><b>Direct X · ${m.xDays}/3 days</b> &nbsp; ${m.xDays?`${m.xCount} of ${m.xSeen} posts qualified for ${names[k]}. Including X changed this close by ${format(m.xAdjustment,'change')} points. We round the total once.`:'No qualifying daily samples in this close. LLM Vibes already includes some X posts.'}</p>
     <p class="useText">Over 14 days, ${names[k]} accounted for <b>${m.reports} of ${m.total}</b> counted reports of personal use across four labs on Hacker News. ${m.reports<10?'Fewer than ten reports. Treat this estimate cautiously. ':''}We smooth each lab’s share toward 25% and take its square root. <a href="#methodology">See the calculation ↗</a></p>
     <div class="evidenceGrid"><div>
     <div class="readings"><div><small>${products[k]} · ${date(last.date)} tone</small><strong>${format(current)}</strong><span>${sample}</span></div>
