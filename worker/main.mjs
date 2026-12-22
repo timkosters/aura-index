@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
-import {dayPT,shift,watch,closeDays,publishable,failure} from './collect.mjs'
+import {dayPT,shift,watch,closeDays,publishable,failure,contexts} from './collect.mjs'
 import {build,labs} from '../docs/index.mjs'
 import seed from '../docs/data/daily.json'
 const endpoints=['/api/watch','/api/daily','/api/status','/api/daily.csv','/api/forecasts','/api/health']
@@ -46,7 +46,8 @@ export class Observations extends DurableObject {
         else issues.push('Daily source probe incomplete')
       }catch(e){issues.push('Daily source probe '+failure(e))}
     }
-    if(through<due){
+    const collectingDaily=through<due
+    if(collectingDaily){
       try{
         const additions=await closeDays(through,due)
         // A long outage can span an entire batch. Require a later complete
@@ -68,8 +69,8 @@ export class Observations extends DurableObject {
     if(through<due)issues.push('Daily close overdue')
     // Legacy market outages never gate tone. Retry failed downloads only,
     // leaving both measured tone and previously accepted price fields frozen.
-    const pending=due<='2027-01-07'?this.db.exec("SELECT body FROM records WHERE kind='daily' AND k<='2026-12-30' AND body LIKE '%marketMissing%' ORDER BY k LIMIT 1").toArray():[]
-    for(const rec of pending){
+    const pending=!collectingDaily&&due<='2027-01-07'?this.db.exec("SELECT body FROM records WHERE kind='daily' AND k<='2026-12-30' AND body LIKE '%marketMissing%' ORDER BY k").toArray():[]
+    for(const rec of pending.length?[pending[Math.floor(now/900000)%pending.length]]:[]){
       const r=JSON.parse(rec.body)
       try{
         const [repair]=await closeDays(shift(r.date,-1),r.date)
@@ -81,6 +82,11 @@ export class Observations extends DurableObject {
         this.save('daily',r,r.date)
       }catch{}
       if(labs.some(k=>r[k].marketMissing))issues.push('Missing legacy market '+r.date)
+    }
+    const snapshot=this.fetchOne('context')
+    if(!snapshot||snapshot.through!==through||Math.floor(Date.parse(snapshot.asOf)/3600000)<Math.floor(now/3600000)){
+      try{this.save('context',await contexts(now,through))}
+      catch(e){issues.push('Source details '+failure(e))}
     }
     if(!previous||Date.parse(previous.hour)<Math.floor(now/3600000)*3600000||previous.issues.length){
       try{
@@ -111,7 +117,7 @@ export class Observations extends DurableObject {
     if(path==='/api/health'){
       // Bootstrap exactly once for this collector version. Requests cannot
       // set parameters, schedule additional work or trigger repeated retries.
-      const revision='manual-redirect-1'
+      const revision='source-context-1'
       if(!this.fetchOne('bootstrap',revision)){
         this.save('bootstrap',{at:Date.now()},revision)
         this.ctx.waitUntil(this.tick())
@@ -120,7 +126,7 @@ export class Observations extends DurableObject {
     }
     if(path==='/api/watch'){
       const h=this.fetchOne('watch')
-      return h?{...h,issues:health?.issues||h.issues,through:this.through()}:null
+      return h?{...h,context:this.fetchOne('context'),issues:health?.issues||h.issues,through:this.through()}:null
     }
     if(path==='/api/forecasts'){
       return this.db.exec("SELECT body FROM records WHERE kind='forecast' ORDER BY k DESC LIMIT 168").toArray().map(r=>JSON.parse(r.body))
@@ -129,7 +135,7 @@ export class Observations extends DurableObject {
     if(path==='/api/daily')return raw
     if(path==='/api/daily.csv')return csv(raw)
     const r=raw.at(-1),prev=raw.at(-8)
-    return {through:r.date,version:'0.2',metric:'LLM Vibes daily tone',current:Object.fromEntries(labs.map(k=>{
+    return {through:r.date,version:'0.2.1',metric:'LLM Vibes daily tone',current:Object.fromEntries(labs.map(k=>{
       const v=r[k].sentiment,b=prev[k].sentiment
       return [k,{score:v,posts:r[k].eligible,weekly:v==null||b==null?null:v-b}]
     })),health}

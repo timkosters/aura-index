@@ -267,3 +267,36 @@ footer.wrap{font-size:12px;flex-wrap:wrap;margin-top:34px}
   .selected td[data-name]:before{display:block;content:attr(data-name);color:var(--c);font-size:11px;font-weight:450}
 }
 @media(max-width:360px){.selected td[data-name]:before{font-size:10px}.selected td{font-size:12px}}
+
+.metricCaption{margin:-13px 0 18px;color:var(--muted);font-size:13px}
+.metricCaption button,#evidence a{color:var(--accent);margin-left:3px}
+#evidence{padding:25px 27px;margin-top:22px;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--c) 7%,var(--panel)),var(--panel) 63%)}
+#evidence .row{flex-wrap:wrap}
+.evidenceGrid{display:grid;grid-template-columns:1fr 1fr;gap:52px;margin:24px 0 0}
+.evidenceGrid>div+div{border-left:1px solid var(--line);padding-left:40px}
+.evidenceGrid small,.readings span{color:var(--dim);font-size:12px}
+.readings{display:flex;gap:10%;margin-bottom:18px}
+.readings strong{display:block;font-size:37px;font-weight:550;letter-spacing:-.048em;line-height:1.35}
+.readings>div:first-child strong{color:var(--c)}
+.evidenceGrid p{font-size:13px;margin-top:9px}
+.sourceBars{display:grid;gap:8px;margin:16px 0}
+.sourceBars div{display:grid;grid-template-columns:92px 1fr 46px 46px;align-items:center;gap:10px;text-align:right;font-size:12px}
+.sourceBars span:first-child{text-align:left}
+.sourceBars span:nth-child(3){color:var(--dim)}
+.sourceBars strong{font-weight:550}
+.sourceBars i,.sourceBars b{height:8px;border-radius:4px;display:block;background:var(--line)}
+.sourceBars b{background:var(--c)}
+#marketContext{margin-top:32px;border-top:1px solid var(--line);padding-top:22px}
+#marketContext>summary{cursor:pointer;font-size:16px;font-weight:540}
+#marketContext>summary span{color:var(--dim);font-size:12px;font-weight:450;margin-left:10px}
+@media(max-width:820px){
+  #evidence{padding:17px 15px;margin-top:16px}
+  .evidenceGrid{grid-template-columns:1fr;gap:18px;margin-top:18px}
+  .evidenceGrid>div+div{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}
+  .readings{gap:6%;justify-content:space-between}
+  .metricCaption{margin:-6px 0 14px;font-size:12px}
+  #evidence .chips button{padding:0 8px;font-size:12px}
+  .sourceBars div{grid-template-columns:79px 1fr 35px 40px;gap:6px;font-size:11px}
+  #marketContext>summary span{display:block;margin:4px 0 0 18px}
+}
+@media(max-width:350px){#evidence .chips button{padding:0 5px;font-size:11px}}

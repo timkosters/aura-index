@@ -42,6 +42,41 @@ export function measured(r,date){
     !Number.isSafeInteger(r.eligible_posts)||r.eligible_posts<5)throw Error('Missing or incomplete daily sample')
   return {sentiment:r.score,eligible:r.eligible_posts,coverage:1,quality:'measured'}
 }
+// Public history and source counts are fetched independently of publication.
+// Keep the current day provisional. Source counts cover the last 30 days and
+// cannot be treated as the weights in any one day's score.
+export function sampleContext(history,mix,today,through){
+  const sample=date=>{
+    const found=history.filter(r=>Date.parse(r.period_start)===midnight(date))
+    if(found.length!==1)return null
+    const r=found[0]
+    try{measured(r,date)}catch{return null}
+    if(!Number.isSafeInteger(r.total_posts)||r.total_posts<r.eligible_posts)return null
+    return {date,eligible:r.eligible_posts,total:r.total_posts,score:r.score}
+  }
+  const sources={}
+  for(const r of mix){
+    if(!/^[a-z0-9_-]{1,35}$/.test(r.source)||Object.hasOwn(sources,r.source)||r.source==='__proto__'||
+       !Number.isSafeInteger(r.count)||r.count<0)throw Error('Invalid source census')
+    sources[r.source]=r.count
+  }
+  if(!Object.values(sources).some(n=>n>0))throw Error('No source data')
+  return {sources,closed:sample(through),provisional:today>through?sample(today):null}
+}
+export async function contexts(now,through){
+  const key=await access(),today=dayPT(now)
+  const p_since=new Date(midnight(shift(today,-4))).toISOString()
+  const p_until=new Date(now).toISOString()
+  const entries=await Promise.all(labs.map(async lab=>{
+    const ids=await rpc(key,'get_public_model_by_slug',{p_slug:lab})
+    if(ids.length!==1||!ids[0]?.id)throw Error('Unexpected product')
+    const p_model_id=ids[0].id
+    const mix=await rpc(key,'get_source_breakdown',{p_model_id})
+    const history=await rpc(key,'get_public_vibes_history',{p_model_id,p_period:'daily',p_since,p_until,p_limit:10})
+    return [lab,sampleContext(history,mix,today,through)]
+  }))
+  return {asOf:new Date(now).toISOString(),through,labs:Object.fromEntries(entries)}
+}
 async function bars(lab,start,end){
   const ticker='KXLLM1-26DEC31-'+slug[lab]
   const v=await (await request(kalshi+ticker+'/candlesticks?start_ts='+start+'&end_ts='+end+'&period_interval=60')).json()

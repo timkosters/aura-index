@@ -1,3 +1,4 @@
+import {evidence} from './evidence.mjs'
 import {mountCandles,forecasts} from './observations.mjs'
 import {api,reportUrl,latestWatch,cleanReviews} from './watch.mjs'
 import {labs,build,leader,audit,fixedMix,blend,eventTest,weeklyTest,sampleCoverage} from './index.mjs'
@@ -82,9 +83,15 @@ function card(k,i){
     '<canvas aria-hidden="true"></canvas><span class="lab">'+logo(k)+names[k]+'</span><span class="rank">#'+rank+'</span>'+
     '<strong>'+format(score)+'</strong><span class="delta"><b class="'+(delta>0?'pos':delta<0?'neg':'')+'">'+(delta?icon(delta>0?'up':'fall',14):'')+fmtDiff(delta)+'</b> 7d<span class="sampleCount">'+(raw.at(-1)[k].eligible??'–')+' posts</span></span></button>'
 }
-let hourly,watchError=false
+let hourly,watchError=false,explained=order[0]
+function explain(k=explained){
+  explained=k
+  evidence($('#evidence'),k,rows,raw,hourly?.context,localTime)
+  for(const b of all('[data-explain]'))b.onclick=()=>{explain(b.dataset.explain);$('#evidence [aria-pressed="true"]').focus({preventScroll:true})}
+}
 const localTime=d=>new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'
 function watchPanel(){
+  explain()
   const panel=$('#watch')
   if(!panel)return
   if(!hourly){
@@ -114,8 +121,9 @@ async function refreshWatch(){
 function timeline(){
   const pre=rows[idAt('2026-12-17')].claude,after=rows[idAt('2026-12-20')].claude
   const movement=fmtDiff(after.sentiment-pre.sentiment)
-  page.innerHTML='<section class="intro"><div><h1>AI lab standings</h1><p>How positively people talk about each lab’s AI product online, from 0 to 100.</p></div><div class="date">'+icon('calendar')+latest+'<span>PT</span></div></section>'+
+  page.innerHTML='<section class="intro"><div><h1>AI lab standings</h1><p>Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p></div><div class="date">'+icon('calendar')+'Daily close · '+latest+'<span>PT</span></div></section>'+
   (snapshot?'<p class="neg">Live data unavailable. Showing the December 20 release snapshot.</p>':Date.now()-Date.parse(last.date+'T08:00Z')>58*3600000?'<p class="neg">Daily close overdue. Showing the last verified scores.</p>':'')+
+  '<div class="metricCaption">Our proxy is daily product sentiment from LLM Vibes, scored from 0 to 100. <button id="goEvidence">Behind the score ↓</button></div>'+
   '<section class="cards" aria-label="Latest scores and seven-day point changes">'+order.map(card).join('')+'</section>'+
   (moves.length?'<p class="versionNote"><strong>Daily moves of 5+ points</strong> &nbsp; '+moves.join(' &nbsp; · &nbsp; ')+'</p>':'')+
   '<section class="panel chart"><div class="row tools"><div class="heading"><h2>History</h2><label class="select"><select id="signal" aria-label="Chart metric">'+Object.entries(signalNames).map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('')+'</select>'+icon('down',15)+'</label></div>'+
@@ -124,14 +132,15 @@ function timeline(){
   '<div class="row key"><div class="legend">'+order.map(k=>'<button class="'+k+'" data-series="'+k+'"><i></i>'+names[k]+'</button>').join('')+'</div><button id="toggle"><span class="switch"></span>Events</button></div>'+
   '<div id="graph"><div id="lines"></div><div id="targets"></div><div id="tooltip" hidden></div></div>'+
   '<div id="foot"></div></section><div id="examine"></div>'+
-  '<div class="versionNote">v0.2 · Aura now tracks daily tone from LLM Vibes. Select Original 75 / 25 to see the earlier blend. <a href="#methodology">Why it changed ↗</a></div>'+
-  '<section class="panel" id="candles"></section><section class="panel" id="watch"></section>'+
+  '<div class="versionNote">Timeline scores use completed days. Select Original 75 / 25 to see the earlier blend. <a href="#methodology">Why it changed ↗</a></div>'+
+  '<section class="panel" id="evidence"></section><section class="panel" id="candles"></section>'+
   '<section class="panel gemini" id="drivers"><div><div class="kicker">Oct → Nov 2026 &nbsp; / &nbsp; Google</div><h2>Why did Google climb?</h2><p>Gemini’s average tone rose from 61.2 to 69.3. Traders also raised the price of a bet on Google from 39.1¢ to 71.1¢. Gemini led on tone alone on 10 of 31 October days and 25 of 30 November days. Those two moves lifted the original index from 55.7 to 69.7.</p><a href="#backtest">Test different weights ↗</a></div><div><strong>+14.0 <small>original points</small></strong><div class="contrib"><span></span></div><div class="row"><span>+6.0 tone</span><span>+8.0 Kalshi</span></div><p>On Dec 15 the price fell from 87.85¢ to 14.65¢ while tone rose a point. The old score lost 17.55 points in a day.</p></div></section>'+
-  '<section class="panel case claude"><div><div class="kicker">Dec 18 &nbsp; / &nbsp; Anthropic</div><h2>How wide was the backlash?</h2><p>After Anthropic announced limits on pretraining help, its score changed by <b>'+movement+' points</b> from Dec 17 to 20. Claude went from 57 to 45. The timing alone cannot tell us why.</p><button class="btn" id="policy">Inspect Dec 18 '+icon('arrow',15)+'</button></div><div class="sample"><h3>Three evening samples on X</h3><p>117 matching posts from 106 accounts</p><div class="stack" aria-hidden="true"></div><div class="breakdown"><span>30 critical</span><span>3 mixed</span><span>55 unclear or reporting</span><span>18 label disagreements</span></div><p>One post per account. Two AI passes agreed on 88 labels, including zero solely supportive posts. This small sample carries zero weight. <a href="#methodology">Sampling details ↗</a></p></div></section><section class="below"><div class="row"><h2>Signals &amp; events</h2><label class="select"><select aria-label="Filter by lab" id="filter"><option value="all">All labs</option>'+order.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select>'+icon('down')+'</label></div><div id="feed"></div></section>'
+  '<section class="panel case claude"><div><div class="kicker">Dec 18 &nbsp; / &nbsp; Anthropic</div><h2>How wide was the backlash?</h2><p>After Anthropic announced limits on pretraining help, its score changed by <b>'+movement+' points</b> from Dec 17 to 20. Claude went from 57 to 45. The timing alone cannot tell us why.</p><button class="btn" id="policy">Inspect Dec 18 '+icon('arrow',15)+'</button></div><div class="sample"><h3>Three evening samples on X</h3><p>117 matching posts from 106 accounts</p><div class="stack" aria-hidden="true"></div><div class="breakdown"><span>30 critical</span><span>3 mixed</span><span>55 unclear or reporting</span><span>18 label disagreements</span></div><p>One post per account. Two AI passes agreed on 88 labels, including zero solely supportive posts. This small sample carries zero weight. <a href="#methodology">Sampling details ↗</a></p></div></section><section class="below"><div class="row"><h2>Signals &amp; events</h2><label class="select"><select aria-label="Filter by lab" id="filter"><option value="all">All labs</option>'+order.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')+'</select>'+icon('down')+'</label></div><div id="feed"></div></section><details id="marketContext"><summary>Benchmark forecasts <span>Context only · 0 score weight</span></summary><section class="panel" id="watch"></section></details>'
+  $('#goEvidence').onclick=()=>$('#evidence').scrollIntoView({block:'center',behavior:'smooth'})
   all('[data-card]').forEach(el=>{
     const k=el.dataset.card
     aura(el.querySelector('canvas'),labs.indexOf(k))
-    el.onclick=()=>{visible=visible.length===1&&visible[0]===k?[...order]:[k];clearPin();draw()}
+    el.onclick=()=>{explain(k);visible=visible.length===1&&visible[0]===k?[...order]:[k];clearPin();draw()}
   })
   all('[data-series]').forEach(el=>el.onclick=()=>{
     const k=el.dataset.series
@@ -317,14 +326,21 @@ function methodology(){
   const repo='https://github.com/timkosters/aura-index'
   const vibes='https://llmvibes.ai/research/how-llm-vibes-classifies-sentiment'
   const market='https://kalshi.com/markets/kxllm1/best-ai-at-the-end-of-2026-arena-ai/kxllm1-26dec31'
-  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Version 0.2.0 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
-  '<div class="prose"><p class="lede">Aura measures how positively people talk about ChatGPT, Claude, Gemini and Grok in a sample of online posts. Each product stands in for one lab. This is a view of online discussion. A representative survey would answer a different question.</p>'+
+  page.innerHTML='<section class="intro"><div><h1>Methodology</h1><p>Version 0.2.1 &nbsp;·&nbsp; '+date(rows[0].date)+' to '+latest+' &nbsp;·&nbsp; Pacific time</p></div><a class="btn" href="'+api+'daily.csv" download>'+icon('save')+' Daily CSV</a></section>'+
+  '<div class="prose"><p class="lede">Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p>'+
+  '<p>We would expect people to anticipate a release, recommend the product unprompted, or switch their tools after trying it. A lab can have satisfied users and little cultural pull. It can also dominate the news during a backlash. Coverage and attention alone tell us little about admiration.</p>'+
+  '<p>Our current proxy captures just one part of aura. It measures sentiment about using each lab’s flagship product. It misses much of the conversation about the lab itself, including anticipation, credibility and who people expect to lead. Each product has a different audience. This sample cannot tell us what the general public thinks.</p>'+
   '<div class="panel formula"><h3>Aura score · 0 to 100</h3><div><span>100%</span> LLM Vibes daily tone</div><p>Prediction markets and editorial reviews each contribute zero points. The seven-day change compares closes seven calendar days apart.</p></div>'+
   '<h2>Why change the formula?</h2><p>The original mix gave online reaction 75% and one year-end bet 25%. On Dec 15, Gemini’s tone rose from 72 to 73, adding 0.75 points to the blend. The year-end bet took away 18.30 points. Google lost 17.55 points overall. The bet measures expectations about a leaderboard. We now show those expectations separately and apply the same tone metric throughout the timeline.</p>'+
   '<p>In the original 180-day <a href="#backtest">backtest</a>, the blend anticipated the next week’s tone leader 84 times in 142 eligible comparisons. Carrying today’s tone leader forward worked 81 times. Those overlapping dates and revised histories provide weak evidence for adding a forecast. We have no independent measure of true public opinion here.</p>'+
   '<h2>Which products stand in for each lab?</h2><div class="scroll"><table><thead><tr><th>Lab</th><th>LLM Vibes</th><th>Kalshi suffix</th></tr></thead><tbody>'+
   labs.map((k,i)=>'<tr><td class="'+k+'"><i></i>'+['OpenAI','Anthropic','Google DeepMind','xAI'][i]+'</td><td>'+products[k]+'</td><td>'+['OAI','A','GOOG','XAI'][i]+'</td></tr>').join('')+'</tbody></table></div>'+
   '<h2>Online sentiment</h2><p>'+link(vibes,'LLM Vibes')+' classifies reactions from X, Reddit, Hacker News, Bluesky and App Store reviews. We take its published daily product score, including its smoothing. Neutral posts receive half credit under the current method. We require a measured score with at least five eligible posts.</p>'+
+  '<h2>What goes into a 73?</h2><p>On December 20, 2026 LLM Vibes reported 63 Gemini posts, of which 58 qualified. Its score was 73, following 72 on December 19. A 73 is a smoothed score, so reading it as 73% of authors approving of Google would be misleading.</p>'+
+  '<p>The classifier looks for reports of using the product. It generally discards announcements, benchmark results and secondhand news. A positive label receives full credit, neutral half and negative zero. Confidence, capped engagement and how much text is available affect a post’s weight.</p>'+
+  '<p>Each platform has a baseline based on the preceding 28 days. A platform needs ten eligible observations in that window. The formula pulls the day’s reading toward that platform’s usual tone by giving the baseline the weight of five observations. It then applies the product’s historical platform mix. With enough coverage from other sources, a single platform is capped at 50% and the App Store at 35%.</p>'+
+  '<p>With ten or more eligible posts the final step blends 70% of the day’s adjusted reading and 30% of yesterday’s published score, then rounds. The public endpoint provides the result and counts, while withholding the precise source weights and intermediate levels. We can verify the published result without knowing exactly how many points came from X. '+link('https://github.com/dkships/llm-moods/blob/0a9be34dad2959fe486ae58360f4c6b372800114/supabase/functions/_shared/vibes-scoring.ts','Upstream scoring code')+'</p>'+
+  '<p>Behind the score shows the share of posts from each platform over the most recent 30 days. It also displays a provisional reading when today’s data passes the quality checks. These update hourly. Only completed Pacific days enter the timeline.</p>'+
   '<p>Post counts indicate coverage. A single prolific account can appear repeatedly. The aggregates cannot tell us how many individual people changed their minds, which accounts drove a swing, or how the general public would answer a survey.</p>'+
   '<h2>How we screen prediction markets</h2><p>We query '+link('https://gamma-api.polymarket.com/public-search?q=best%20AI&limit_per_type=50','Polymarket’s “best AI” search')+' and searches for “best AI agent”, “best AI coding” and “Vals” each hour. We deduplicate by slug, taking up to 50 returned events per search, alongside '+link(market,'Kalshi’s December 2026 Arena market')+'. The search can miss contracts. We count open questions separately from their many possible outcomes. A 60¢ YES position pays $1 if the event occurs and $0 otherwise. Midpoints approximate expectations and can differ from executable prices.</p>'+
   '<p>We match first-place questions by slug and settlement language for Text Arena, Agent Arena, Code Arena WebDev, LiveBench Coding, Vals Index, Vals RSI and Vals Science. These are benchmark families. Contracts within a family can still differ in tie rules, timing or whether they rank models or labs. We map SpaceXAI to xAI. Other competitors can win, so the four prices need not add to 100.</p>'+

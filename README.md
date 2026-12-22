@@ -2,7 +2,7 @@
 
 [Site](https://labauraindex.com/) · [Methodology](https://labauraindex.com/#methodology) · [Backtest](https://labauraindex.com/#backtest) · [Current CSV](https://lab-aura-index.edge-city-track-record.workers.dev/api/daily.csv) · [Update status](https://lab-aura-index.edge-city-track-record.workers.dev/api/health)
 
-Aura tracks daily online reaction to ChatGPT, Claude, Gemini and Grok. Each product stands in for one lab. Version 0.2 separates a descriptive signal from two other questions. Which lab do traders expect to lead particular benchmarks? What happened on the days the score moved?
+Aura is the pull a lab has when people see it setting the pace and want to try what it builds. We would expect to see people anticipating releases, recommending the product unprompted and switching tools. Our measurable proxy covers one aspect of that idea, daily user sentiment about ChatGPT, Claude, Gemini and Grok. Each product stands in for one lab. Version 0.2 separates a descriptive signal from two other questions. Which lab do traders expect to lead particular benchmarks? What happened on the days the score moved?
 
 ![Daily online tone for four products, 30 days through December 20, 2026](docs/assets/preview.png)
 
@@ -14,6 +14,12 @@ The headline is the 0–100 [LLM Vibes](https://llmvibes.ai/research/how-llm-vib
 - The archive begins June 24, 2026. [Frozen release inputs](docs/data/daily.json) through December 20 include revisions. Live closes append to [daily inputs](https://lab-aura-index.edge-city-track-record.workers.dev/api/daily) and stay frozen after collection. Missing observations appear as gaps. Tied scores share a rank, and leader tests require a unique winner.
 - Daily bars connect adjacent closes. Weekly candles use the first, highest, lowest and last daily values from seven complete Monday to Sunday observations. Only Kalshi has actual intraday trades. [Trade candles](docs/data/candles.json) require every Pacific hour and at least one trade. [Generator](scripts/candles.mjs) takes a directory of Kalshi hourly responses named OAI.json, A.json, GOOG.json and XAI.json.
 - [Events](docs/data/events.json) link to publication dates. Every’s series and RSS feed supply new Vibe Checks. Single-lab keyword matches add annotations. They may miss or misidentify subjects. [X examples](docs/data/reactions.json) came from Grok searches and were checked against IDs and authors. [Gemini Decision 2 labels](docs/data/labels.json) apply to summaries. The interface hides x9’s misleading polarity label. The Every test compares the original score one day before and three days after publication. Only four signed examples qualify and two match.
+
+## Behind the score
+
+The [sample panel](docs/evidence.mjs) compares a frozen daily close with the latest available provisional reading for the current Pacific day. The [hourly collector](worker/collect.mjs) also reads public counts from get_source_breakdown over the most recent 30 days. Those shares describe the sample. They cannot recover the exact weights of any one day's score. Only completed days enter rankings, alerts and backtests.
+
+For example, LLM Vibes returned 73 for Gemini on December 20, 2026 with 58 eligible posts out of 63. Its [scoring function](https://github.com/dkships/llm-moods/blob/0a9be34dad2959fe486ae58360f4c6b372800114/supabase/functions/_shared/vibes-scoring.ts) uses a product-specific source mix over the preceding 28 days, estimates each platform’s tone using its baseline at the weight of five observations, then blends that adjusted daily reading with the previous close. For samples of at least ten, the split is 70% current and 30% previous. The public history API omits the per-source weights and intermediate scores. Product reactions can diverge from reputation because the classifier filters out much industry news and speculation.
 
 ## What markets measure
 

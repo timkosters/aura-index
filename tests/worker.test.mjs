@@ -85,3 +85,19 @@ test('weekly splits reconcile to the full test and sample floors reduce coverage
   rows.at(-3).claude.sentiment=null
   assert.equal(series(rows,raw,{},'claude','week').at(-1).v,null)
 })
+
+import {sampleContext} from '../worker/collect.mjs'
+import {mixRows} from '../docs/evidence.mjs'
+test('preserve source percentages as volume only, with an isolated provisional reading',()=>{
+  const close={score:73,classification_coverage:1,score_basis_status:'measured',eligible_posts:58,total_posts:63,queued_posts:0,failed_posts:0,period_start:'2026-12-20T08:00Z'}
+  const live={...close,period_start:'2026-12-21T08:00Z',score:71,total_posts:27,eligible_posts:27}
+  const mix=[{source:'appstore',count:994},{source:'twitter',count:371},{source:'reddit',count:347},{source:'bluesky',count:450},{source:'hackernews',count:199}]
+  const result=sampleContext([close,live],mix,'2026-12-21','2026-12-20')
+  assert.equal(result.closed.score,73)
+  assert.equal(result.provisional.score,71)
+  assert.equal(mixRows(result.sources)[0].pct.toFixed(1),'42.1')
+  assert.equal(mixRows({bluesky:4,another:2})[1].label,'Other')
+  assert.equal(sampleContext([close,{...live,queued_posts:1}],mix,'2026-12-21','2026-12-20').provisional,null)
+  assert.equal(sampleContext([close,live,live],mix,'2026-12-21','2026-12-20').provisional,null)
+  assert.throws(()=>sampleContext([],[...mix,mix[1]],'2026-12-21','2026-12-20'))
+})
