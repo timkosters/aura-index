@@ -14,7 +14,7 @@ export function front(rows){
   const gap=round1(r[a].aura-r[b].aura)
   const rank=gap?names[a]+' leads '+names[b]+' by '+format(gap)+' pts':leaders(r,20)+' tied for first'
   const sensitive=[10,30].some(w=>leaders(r,w)!==leaders(r,20))
-  return '<section class="leadline"><b>'+rank+'</b><a href="#backtest">'+(sensitive?'Leader changes with weights':'Test the weights')+' ↗</a></section>'
+  return '<section class="leadline"><b>'+rank+'</b><a href="#backtest">'+(sensitive?'What could change the lead?':'Test different weights')+' ↗</a></section>'
 }
 export function mountChanges(el,rows){
   let period=7

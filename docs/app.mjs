@@ -6,6 +6,7 @@ import {mountCandles,forecasts} from './observations.mjs'
 import {api,reportUrl,latestWatch,cleanReviews} from './watch.mjs'
 import {labs,build,leader,audit,fixedMix,blend,eventTest,weeklyTest,sampleCoverage} from './index.mjs'
 import {format,plot,date,names,products,words,svg,imageFile} from './plot.mjs'
+import {cover,gallery} from './prints.mjs'
 import {aura} from './art.mjs'
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const root=document.documentElement,page=$('#page')
@@ -72,7 +73,7 @@ const rows=measure(raw,usage,{social:samples}),last=rows.at(-1),events=entries.m
 const idAt=d=>rows.findIndex(r=>r.date===d)
 const latest=date(last.date,true)
 const mix=weights(last.chatgpt)
-const currentMix=round1(mix.tone)+'% user sentiment · '+round1(mix.use)+'% reported use · '+round1(mix.x)+'% direct X ('+last.chatgpt.xDays+'/3 days)'
+const currentMix=round1(mix.tone)+'% user sentiment · '+round1(mix.use)+'% reported use · '+round1(mix.x)+'% sampled posts on X ('+last.chatgpt.xDays+' of 3 days)'
 const order=standings(last).map(s=>s.k)
 let windowSize=30,key='aura',visible=[...order],showEvents=true,pinned=null,focusEvent=null
 let feed='events',filter='all',count=5
@@ -83,14 +84,15 @@ const moves=labs.flatMap(k=>{
 })
 const marker=e=>e.type.startsWith('Every')?'<b class="every">E</b>':icon('flag',13)
 function spark(k){
-  if(!['tape','grid'].includes(root.dataset.design))return ''
+  if(!['paper','tape','grid'].includes(root.dataset.design))return ''
   const points=rows.slice(-30).map(row=>row[k].aura)
   const valid=points.filter(Number.isFinite)
   if(!valid.length)return ''
   const lo=Math.min(...valid)-1,hi=Math.max(...valid)+1
   const trace=points.map((v,i)=>v==null?'':(points[i-1]==null?'M':'L')+
     (2+i*196/29).toFixed(1)+' '+(36-(v-lo)*34/(hi-lo)).toFixed(1)).join('')
-  return '<svg class="spark" viewBox="0 0 200 38" role="img" aria-label="30 daily scores, scaled for this lab"><title>30 daily scores, scaled for this lab</title><path d="'+trace+'" stroke="var(--c)" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>'
+  const end=points.at(-1),tip=end==null?'':'<circle cx="198" cy="'+(36-(end-lo)*34/(hi-lo))+'" r="5" fill="var(--c)"/>'
+  return '<svg class="spark" viewBox="0 0 200 38" role="img" aria-label="30 daily scores, scaled for this lab"><title>30 daily scores, scaled for this lab</title><path d="'+trace+'" stroke="var(--c)" stroke-width="1.8" stroke-linejoin="round" fill="none"/>'+tip+'</svg>'
 }
 function card(k,i){
   const score=last[k].aura,delta=move(rows,rows.length-1,k),daily=move(rows,rows.length-1,k,1)
@@ -138,11 +140,14 @@ async function refreshWatch(){
 function timeline(){
   const pre=rows[idAt('2026-12-17')].claude,after=rows[idAt('2026-12-20')].claude
   const movement=fmtDiff(after.aura-pre.aura)
-  page.innerHTML='<section class="intro"><div><h1>AI lab standings</h1><p>Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p></div><div class="date">'+icon('calendar')+'Daily close · '+latest+'<span>PT</span></div></section>'+
+  const paper=root.dataset.design==='paper'
+  page.innerHTML=(paper?cover(latest):'<section class="intro"><div><h1>AI lab standings</h1><p>Aura is the pull a lab has when people see it setting the pace and want to try what it builds.</p></div><div class="date">'+icon('calendar')+'Daily close · '+latest+'<span>PT</span></div></section>')+
   (snapshot?'<p class="neg">Live data unavailable. Showing the December 20 release snapshot.</p>':Date.now()-Date.parse(last.date+'T08:00Z')>58*3600000?'<p class="neg">Daily close overdue. Showing the last verified scores.</p>':'')+
+  (paper?'<div class="figline"><span>Daily scores <small>/ 100</small></span><span>30-day trends, scaled per lab</span></div>':
   '<div class="metricCaption">'+currentMix+' <button id="goEvidence">Behind the score ↓</button>'+
-  (['grid','tape'].includes(root.dataset.design)?'<span> · 30-day trends, scaled per lab</span>':'')+'</div>'+
+  (['grid','tape'].includes(root.dataset.design)?'<span> · 30-day trends, scaled per lab</span>':'')+'</div>')+
   '<section class="cards" aria-label="Latest scores and seven-day point changes">'+order.map(card).join('')+'</section>'+front(rows)+
+  (paper?'<div class="figline formula-caption"><span>History</span><span>'+currentMix+'</span></div>':'')+
   (moves.length?'<p class="versionNote"><strong>Daily moves of 5+ points</strong> &nbsp; '+moves.join(' &nbsp; · &nbsp; ')+'</p>':'')+
   '<section class="panel chart"><div class="row tools"><div class="heading">'+chips([['aura','Level'],['change','Change']],key,'display')+'<label class="select"><select id="signal" aria-label="Chart metric">'+Object.entries(signalNames).filter(([id])=>id!=='change').map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('')+'</select>'+icon('down',15)+'</label></div>'+
   '<div class="controls">'+chips([[7,'7D'],[30,'30D'],[90,'90D'],[rows.length,'All']],windowSize,'window')+
@@ -168,6 +173,16 @@ function timeline(){
   for(const b of all('[data-display]'))b.onclick=()=>{key=b.dataset.display;clearPin();draw()}
   mountChanges($('#changes'),rows)
   mountCards($('#cards'),rows,events)
+  // Both routes into the print picker carry the same unfinished card.
+  const pickPrint=e=>{
+    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+    const target=$('#cardBrowse')?.getAttribute('href')
+    if(!target||target==='#prints')return
+    e.preventDefault()
+    history.pushState(null,'',target)
+    route()
+  }
+  for(const a of all('a[href="#prints"]:not(#cardBrowse)'))a.onclick=pickPrint
   $('#signal').value=key
   $('#signal').onchange=e=>{key=e.target.value;draw()}
   $('#save').onclick=async e=>{
@@ -404,11 +419,12 @@ function methodology(){
 }
 function route(){
   resize?.disconnect();redraw=null
-  const tab=['backtest','methodology'].includes(location.hash.slice(1))?location.hash.slice(1):'timeline'
+  $('nav a[href="#prints"]').onclick=null
+  const tab=['backtest','methodology','prints'].includes(location.hash.slice(1))?location.hash.slice(1):'timeline'
   all('nav a').forEach(a=>a.hash===(location.hash==='#cards'?'#cards':'#'+tab)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
   document.title='Aura Index · '+(tab==='timeline'?'AI lab standings':tab[0].toUpperCase()+tab.slice(1))
-  page.classList.toggle('article',tab!=='timeline')
-  ;({timeline,methodology,backtest})[tab]()
+  page.classList.toggle('article',tab==='methodology'||tab==='backtest')
+  ;({timeline,methodology,backtest,prints:()=>gallery(page)})[tab]()
   if(location.hash==='#cards')$('#cards').scrollIntoView()
   else window.scrollTo(0,0)
 }

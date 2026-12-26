@@ -1,4 +1,5 @@
 import {labs} from './index.mjs'
+export const sunPath='M1 23a23 23 0 0 1 46 0H1ZM1 26h46l-.7 4H1.7ZM2.8 33h42.4l-2.5 4H5.3ZM8 40h32l-4.6 3H12.6ZM17 45h14a23 23 0 0 1-14 0Z'
 export const names={chatgpt:'OpenAI',claude:'Anthropic',gemini:'Google',grok:'xAI'}
 export const products={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini',grok:'Grok'}
 export const words={aura:'Aura Index',change:'Point change',sentiment:'User sentiment',pull:'Reported use',market:'Kalshi · 2026',score:'Original 75 / 25'}
@@ -91,9 +92,9 @@ export function plot({width:W,height:H,rows,visible,key,events,light,poster=fals
 export async function imageFile(rows,visible,key,light=true){
   const W=1200,H=630,fg=ink(light), muted=faint(light)
   const chart=plot({width:1090,height:370,rows,visible,key,events:[],light,poster:true})
-  let content=light?'<rect width="1200" height="630" fill="#fbfaf6"/>':'<defs><radialGradient id="h"><stop stop-color="#312951"/><stop offset="1" stop-color="#0e0f16"/></radialGradient></defs><rect width="1200" height="630" fill="#0e0f16"/><ellipse cx="1020" cy="-50" rx="620" ry="390" fill="url(#h)"/>'
-  content+='<g transform="translate(81 75)" stroke="#b5abff" stroke-width="2">'+Array.from({length:10},(_,i)=>'<ellipse rx="16" ry="26" transform="rotate('+i*18+')"/>').join('')+'</g>'
-  content+=label(125,89,'Aura Index',fg,44,'start',650)+label(1140,81,words[key]+'   /   '+date(rows[0].date)+' – '+date(rows.at(-1).date,true),light?muted:'#d4d1ef',21,'end')
+  let content='<rect width="1200" height="630" fill="'+(light?'#fbf8f1':'#090b13')+'"/>'
+  content+='<path transform="translate(56 48)" fill="#f15023" d="'+sunPath+'"/>'
+  content+=label(1140,81,words[key]+'   /   '+date(rows[0].date)+' – '+date(rows.at(-1).date,true),light?muted:'#d4d1ef',21,'end')
   visible.forEach((k,i)=>{
     const p=61+i*275,c=color(k,light)
     content+=dot(p,144,6,c)+label(p+17,151,names[k]+'   '+format(rows.at(-1)[k][key],key),c,22,'start',600)
@@ -106,6 +107,10 @@ export async function imageFile(rows,visible,key,light=true){
   await image.decode()
   const canvas=document.createElement('canvas')
   canvas.width=2400;canvas.height=1260
-  canvas.getContext('2d').drawImage(image,0,0,2400,1260)
+  const ctx=canvas.getContext('2d')
+  ctx.drawImage(image,0,0,2400,1260)
+  await document.fonts.load('400 46px Newsreader').catch(()=>{})
+  ctx.fillStyle=fg;ctx.font='400 98px Newsreader, Georgia, serif';ctx.letterSpacing='-3px'
+  ctx.fillText('Aura Index',235,179)
   return new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
 }

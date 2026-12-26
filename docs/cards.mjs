@@ -1,6 +1,7 @@
 import {breakdown,labs,move} from './index.mjs'
-import {aura} from './art.mjs'
-import {names,color,format,date} from './plot.mjs'
+import {titles} from './titles.mjs'
+import {dailyPrint,label,printId,printPath,number} from './prints.mjs'
+import {sunPath,names,color,format,date} from './plot.mjs'
 
 const signed=v=>(v<0?'−':v>0?'+':'')+format(Math.abs(v))
 const bySize=(a,b)=>Math.abs(b[1])-Math.abs(a[1])
@@ -31,7 +32,7 @@ function anthropic(light){
   })).catch(error=>{marks.delete(style);throw error}))
   return marks.get(style)
 }
-function paint(canvas,rows,i,k,n,info,tall,light,logos){
+function paint(canvas,rows,i,k,n,info,tall,light,logos,print){
   const width=canvas.width=tall?1080:1600,height=canvas.height=tall?1350:900
   const ctx=canvas.getContext('2d'),accent=color(k,light),ink=light?'#1b1c19':'#f4f5fa',muted=light?'#5b5e60':'#b5b7c8'
   const background=light?'#fbfaf6':'#090b13',rule=light?'#27271d2b':'#ffffff28'
@@ -41,39 +42,46 @@ function paint(canvas,rows,i,k,n,info,tall,light,logos){
     ctx.fillStyle=fill;ctx.textAlign=align;ctx.letterSpacing=tracking+'px'
     ctx.font=weight+' '+size+'px Geist, sans-serif'
     ctx.fillText(str,x,y,max)
-    return ctx.measureText(str).width
+    return Math.min(max,ctx.measureText(str).width)
   }
   const line=(x,y,x2,y2,ink,w=1.5)=>{
     ctx.strokeStyle=ink;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()
   }
   const dot=(x,y,r,fill)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()}
   ctx.fillStyle=background;ctx.fillRect(0,0,width,height)
-  const cx=tall?880:1260,cy=tall?329:236
-  const glow=ctx.createRadialGradient(cx,cy,30,cx,cy,light?540:920)
-  glow.addColorStop(0,accent+(light?'12':'38'));glow.addColorStop(1,accent+'00')
-  ctx.fillStyle=glow;ctx.fillRect(0,0,width,height)
-  const artwork=document.createElement('canvas')
-  aura(artwork,labs.indexOf(k),light)
-  const size=tall?495:587
-  ctx.drawImage(artwork,cx-size/2,cy-size/2,size,size)
-  const brand=tall?88:79
-  for(let j=0;j<3;j++){
-    ctx.strokeStyle=[accent,ink,accent][j];ctx.lineWidth=3
-    ctx.beginPath();ctx.ellipse(margin+23,brand-12,22,11,j*Math.PI/3,0,Math.PI*2);ctx.stroke()
+  const brand=tall?85:74
+  const size=tall?428:633
+  if(print){
+    const px=right-size,py=tall?283:121
+    ctx.drawImage(print,px,py,size,size/2)
+    for(const xx of [px,right])for(const yy of [py,py+size/2]){
+      const a=xx===px?-1:1,b=yy===py?-1:1
+      line(xx+5*a,yy,xx+18*a,yy,muted,1)
+      line(xx,yy+5*b,xx,yy+18*b,muted,1)
+    }
   }
-  text('Aura Index',margin+62,brand,36,620,ink,'left',260,-1.4)
-  text(n+'D   /   '+date(end.date,true).toUpperCase()+'   PT',tall?right:935,brand-3,24,570,ink,'right',570,2)
+  ctx.save()
+  ctx.translate(margin,brand-37)
+  ctx.fillStyle='#f15023'
+  ctx.fill(new Path2D(sunPath))
+  ctx.restore()
+  ctx.font='400 45px Newsreader, Georgia, serif'
+  ctx.fillStyle=ink
+  ctx.letterSpacing='-1.7px'
+  ctx.fillText('Aura Index',margin+58,brand)
+  text(n+'D   /   '+date(end.date,true).toUpperCase()+'   PT',right,brand-3,24,570,ink,'right',570,2)
+  line(margin,brand+22,right,brand+22,rule)
   if(logos){
-    const cy=tall?201:158,h=tall?50:48
+    const cy=tall?189:163,h=tall?50:46
     ctx.drawImage(logos[0],margin,cy-h*.65,h*1.3*92/64,h*1.3)
     ctx.drawImage(logos[1],margin+h*2.5,cy-h/2,h*590/68,h)
-  }else text(names[k],margin,tall?232:180,tall?88:74,545,ink,'left',tall?600:850,-3.5)
-  const valueY=tall?425:343
-  const endX=margin+text(signed(d.net),margin-6,valueY,tall?179:182,560,accent,'left',650,-8)
-  text('pts',endX+14,valueY-5,58,445,accent,'left',150,-2)
-  const base=tall?514:411
-  text(format(start[k].aura)+'  →  '+format(end[k].aura),margin,base,tall?44:40,505,ink,'left',360,-1.5)
-  text('AURA SCORE',margin+(tall?290:271),base-3,22,540,muted,'left',290,2.2)
+  }else text(names[k],margin,tall?219:185,tall?88:74,545,ink,'left',tall?600:850,-3.5)
+  const valueY=tall?409:350
+  const endX=margin+text(signed(d.net),margin-6,valueY,tall?141:166,540,accent,'left',tall?376:540,-8)
+  text('pts',endX+14,valueY-5,tall?42:56,445,accent,'left',150,-2)
+  const base=tall?489:416
+  text(format(start[k].aura)+'  →  '+format(end[k].aura),margin,base,40,505,ink,'left',360,-1.5)
+  text('AURA SCORE',margin+(tall?266:271),base-3,tall?18:22,540,muted,'left',290,2.2)
 
   // Daily marks stay at true calendar distances. Break the trace across missing values.
   const series=rows.slice(Math.max(0,i-Math.max(n,14)),i+1)
@@ -116,7 +124,7 @@ function paint(canvas,rows,i,k,n,info,tall,light,logos){
   const row=components.filter(([name])=>name!=='Direct X adjustment'||start[k].xDays||end[k].xDays)
   let offset=margin
   for(const [label,points] of row){
-    const font=tall?27:29
+    const font=tall?25:29
     offset+=text(label.replace('Direct X adjustment','X adjustment'),offset,dy,font,440,muted)+14
     offset+=text(signed(points),offset,dy,font,640,ink)+44
   }
@@ -128,7 +136,7 @@ function paint(canvas,rows,i,k,n,info,tall,light,logos){
   }
   if(tall){
     line(margin,1210,right,1210,rule)
-    text('Daily closes   /   v0.4',margin,1280,25,490,muted)
+    text('Daily closes   /   Scoring v0.4.1',margin,1280,25,490,muted)
   }
   text('labauraindex.com',right,tall?1280:848,27,580,ink,'right',360)
 }
@@ -147,11 +155,16 @@ export function mountCards(el,rows,events){
     '<label>Period<select id="cardSpan"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></label>'+
     '<label>Last close · PT<input id="cardDay" type="date" min="'+rows[1].date+'" max="'+rows[i].date+'" value="'+rows[i].date+'"></label>'+
     '<label>Format<select id="cardSize"><option value="wide">16:9 wide</option><option value="tall">4:5 portrait</option></select></label></div>'+
-    '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><div class="cardButtons"><button class="btn" id="cardSave">Download PNG ↓</button><a class="btn" id="cardLink" target="_blank" rel="noopener">Chart link ↗</a></div></div>'+
+    '<div class="artRow"><label for="cardPrint">Artwork</label><a id="cardBrowse" href="#prints">Browse prints ↗</a></div><div class="printField"><select id="cardPrint"><option value="">Daily print</option>'+titles.map((_,i)=>'<option value="'+number(i)+'">'+label(i)+'</option>').join('')+'</select></div>'+
+    '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><button id="cardRetry" hidden>Artwork unavailable. Retry ↻</button><div class="cardButtons"><button class="btn" id="cardSave">Download PNG ↓</button><a class="btn" id="cardLink" target="_blank" rel="noopener">Chart link ↗</a></div></div>'+
     '<div class="cardStage"><canvas role="img"></canvas></div>'
   const get=id=>el.querySelector('#card'+id)
   const requested=location.hash==='#cards'?requestedCard(location.search):null
   get('Lab').value=requested?.lab??chosen
+  const params=new URLSearchParams(location.search)
+  const selected=printId(params.get('print'))
+  if(selected!==null)get('Print').value=number(selected)
+  if(params.get('size')==='tall')get('Size').value='tall'
   if(requested){
     get('Span').value=requested.days
     get('Day').value=requested.day
@@ -161,24 +174,44 @@ export function mountCards(el,rows,events){
   async function draw(){
     const current=++revision,light=document.documentElement.classList.contains('light')
     save.disabled=true
+    get('Retry').hidden=true
+    get('Link').removeAttribute('href')
+    get('Browse').href='#prints'
     const k=get('Lab').value,n=Number(get('Span').value),last=get('Day').value,tall=get('Size').value==='tall'
     get('Day').min=rows[n].date
     const idx=rows.findIndex(r=>r.date===last),info=describe(rows,idx,k,n,events)
     canvas.hidden=!info
     get('Link').hidden=!info
-    if(info)get('Link').href='?lab='+k+'&day='+last+'&days='+n+'#cards'
+    const daily=dailyPrint(last,labs.indexOf(k))
+    const imageIndex=printId(get('Print').value)??daily
+    get('Print').options[0].textContent=info?'Daily print · '+titles[daily]:'Daily print'
+    const link='?lab='+k+'&day='+last+'&days='+n+'&print='+number(imageIndex)+(tall?'&size=tall':'')+'#cards'
     get('Source').hidden=!info?.event
     get('Summary').textContent=info?.summary||'Select a date with both the start and end scores available.'
     if(!info)return
+    get('Browse').href=link.replace('#cards','#prints')
     if(info.event){
       get('Source').textContent='In the same period · '+info.label+' ↗'
       get('Source').href=info.event.url
     }
     canvas.setAttribute('aria-label',info.summary)
-    const logos=k==='claude'?await anthropic(light).catch(()=>null):null
-    await document.fonts.load('560 40px Geist').catch(()=>{})
+    const artwork=new Image()
+    artwork.src=printPath(imageIndex)
+    const [print,logos]=await Promise.all([
+      artwork.decode().then(()=>artwork).catch(()=>null),
+      k==='claude'?anthropic(light).catch(()=>null):null,
+      document.fonts.load('400 45px Newsreader').catch(()=>{}),
+      document.fonts.load('560 40px Geist').catch(()=>{})
+    ])
     if(current!==revision||!el.contains(canvas))return
-    paint(canvas,rows,idx,k,n,info,tall,light,logos)
+    if(!print||(k==='claude'&&!logos)){
+      canvas.hidden=true
+      get('Retry').hidden=false
+      get('Link').hidden=true
+      return
+    }
+    paint(canvas,rows,idx,k,n,info,tall,light,logos,print)
+    get('Link').href=link
     save.disabled=false
     save.onclick=()=>canvas.toBlob(blob=>{
       if(!blob)return
@@ -187,6 +220,7 @@ export function mountCards(el,rows,events){
       a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)
     },'image/png')
   }
+  get('Retry').onclick=draw
   el.onchange=draw
   draw()
 }

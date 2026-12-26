@@ -4,7 +4,9 @@
 
 Aura is the pull a lab has when people see it setting the pace and want to try what it builds. We would expect to see people anticipating releases, recommending the product unprompted and switching tools. Version 0.4 combines user sentiment, reports of use and a separately gated X sample. [Make a chart](https://labauraindex.com/#cards) for a specific lab and interval, or download the [example PNGs](docs/assets/moves). This is a proxy for perceived pull in sampled communities. It misses much of public opinion and anticipation.
 
-![Daily Aura scores for four labs, 30 days through December 20, 2026](docs/assets/preview.png)
+![Aura Index, tracking OpenAI, Anthropic, Google and xAI](docs/assets/preview.png)
+
+[Color studies](https://labauraindex.com/#prints) pairs 100 abstract prints with the daily cards. Code draws the shapes and layers in textures generated with ChatGPT. The illustration rotates once per Pacific closing date for each lab, with each lab offset by 25 prints. You can choose another print for any card. Artwork has no effect on scores.
 
 ## What counts
 
