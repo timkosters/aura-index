@@ -1,0 +1,585 @@
+{
+  "project": "Aura Index",
+  "library": "https://labauraindex.com/#art",
+  "status": "https://labauraindex.com/api/status",
+  "brand": {
+    "banner": "https://labauraindex.com/assets/brand/banner.png",
+    "avatar": "https://labauraindex.com/assets/brand/avatar.png",
+    "socialPreview": "https://labauraindex.com/assets/preview.png",
+    "mark": "https://labauraindex.com/assets/aura.svg"
+  },
+  "covers": [
+    {
+      "id": "signal",
+      "title": "Signal",
+      "image": "https://labauraindex.com/assets/brand/signal.webp"
+    },
+    {
+      "id": "cover",
+      "title": "Front cover",
+      "image": "https://labauraindex.com/assets/prints/cover.webp"
+    },
+    {
+      "id": "spectrum",
+      "title": "Spectrum",
+      "image": "https://labauraindex.com/assets/brand/spectrum.webp"
+    }
+  ],
+  "labs": {
+    "chatgpt": {
+      "name": "OpenAI",
+      "title": "Interlace",
+      "image": "https://labauraindex.com/assets/series/chatgpt.webp",
+      "rotation": [
+        "026",
+        "050",
+        "014"
+      ]
+    },
+    "claude": {
+      "name": "Anthropic",
+      "title": "Daybreak",
+      "image": "https://labauraindex.com/assets/series/claude.webp",
+      "rotation": [
+        "012",
+        "030",
+        "017",
+        "010"
+      ]
+    },
+    "gemini": {
+      "name": "Google",
+      "title": "Double light",
+      "image": "https://labauraindex.com/assets/series/gemini.webp",
+      "rotation": [
+        "004",
+        "019",
+        "032",
+        "029"
+      ]
+    },
+    "grok": {
+      "name": "xAI",
+      "title": "Occultation",
+      "image": "https://labauraindex.com/assets/series/grok.webp",
+      "rotation": [
+        "070",
+        "049",
+        "016"
+      ]
+    }
+  },
+  "prints": [
+    {
+      "id": "001",
+      "title": "Soft collision",
+      "image": "https://labauraindex.com/assets/prints/001.webp"
+    },
+    {
+      "id": "002",
+      "title": "Static",
+      "image": "https://labauraindex.com/assets/prints/002.webp"
+    },
+    {
+      "id": "003",
+      "title": "Negative space",
+      "image": "https://labauraindex.com/assets/prints/003.webp"
+    },
+    {
+      "id": "004",
+      "title": "Crease",
+      "image": "https://labauraindex.com/assets/prints/004.webp"
+    },
+    {
+      "id": "005",
+      "title": "Orbit",
+      "image": "https://labauraindex.com/assets/prints/005.webp"
+    },
+    {
+      "id": "006",
+      "title": "Second wind",
+      "image": "https://labauraindex.com/assets/prints/006.webp"
+    },
+    {
+      "id": "007",
+      "title": "Vane",
+      "image": "https://labauraindex.com/assets/prints/007.webp"
+    },
+    {
+      "id": "008",
+      "title": "Diapason",
+      "image": "https://labauraindex.com/assets/prints/008.webp"
+    },
+    {
+      "id": "009",
+      "title": "Jet lag",
+      "image": "https://labauraindex.com/assets/prints/009.webp"
+    },
+    {
+      "id": "010",
+      "title": "Echo",
+      "image": "https://labauraindex.com/assets/prints/010.webp"
+    },
+    {
+      "id": "011",
+      "title": "Orange peel",
+      "image": "https://labauraindex.com/assets/prints/011.webp"
+    },
+    {
+      "id": "012",
+      "title": "Half life",
+      "image": "https://labauraindex.com/assets/prints/012.webp"
+    },
+    {
+      "id": "013",
+      "title": "Tremolo",
+      "image": "https://labauraindex.com/assets/prints/013.webp"
+    },
+    {
+      "id": "014",
+      "title": "Overprint",
+      "image": "https://labauraindex.com/assets/prints/014.webp"
+    },
+    {
+      "id": "015",
+      "title": "Arpeggio",
+      "image": "https://labauraindex.com/assets/prints/015.webp"
+    },
+    {
+      "id": "016",
+      "title": "Polarity",
+      "image": "https://labauraindex.com/assets/prints/016.webp"
+    },
+    {
+      "id": "017",
+      "title": "Sundial",
+      "image": "https://labauraindex.com/assets/prints/017.webp"
+    },
+    {
+      "id": "018",
+      "title": "Loop",
+      "image": "https://labauraindex.com/assets/prints/018.webp"
+    },
+    {
+      "id": "019",
+      "title": "Eleven planes",
+      "image": "https://labauraindex.com/assets/prints/019.webp"
+    },
+    {
+      "id": "020",
+      "title": "Relay station",
+      "image": "https://labauraindex.com/assets/prints/020.webp"
+    },
+    {
+      "id": "021",
+      "title": "Outer blue",
+      "image": "https://labauraindex.com/assets/prints/021.webp"
+    },
+    {
+      "id": "022",
+      "title": "Blue shift",
+      "image": "https://labauraindex.com/assets/prints/022.webp"
+    },
+    {
+      "id": "023",
+      "title": "Counterpoint",
+      "image": "https://labauraindex.com/assets/prints/023.webp"
+    },
+    {
+      "id": "024",
+      "title": "Violet hour",
+      "image": "https://labauraindex.com/assets/prints/024.webp"
+    },
+    {
+      "id": "025",
+      "title": "Interference",
+      "image": "https://labauraindex.com/assets/prints/025.webp"
+    },
+    {
+      "id": "026",
+      "title": "Pressure",
+      "image": "https://labauraindex.com/assets/prints/026.webp"
+    },
+    {
+      "id": "027",
+      "title": "Burn in",
+      "image": "https://labauraindex.com/assets/prints/027.webp"
+    },
+    {
+      "id": "028",
+      "title": "Aerial",
+      "image": "https://labauraindex.com/assets/prints/028.webp"
+    },
+    {
+      "id": "029",
+      "title": "Oscillator",
+      "image": "https://labauraindex.com/assets/prints/029.webp"
+    },
+    {
+      "id": "030",
+      "title": "Pale fire",
+      "image": "https://labauraindex.com/assets/prints/030.webp"
+    },
+    {
+      "id": "031",
+      "title": "Aperture",
+      "image": "https://labauraindex.com/assets/prints/031.webp"
+    },
+    {
+      "id": "032",
+      "title": "Luminous matter",
+      "image": "https://labauraindex.com/assets/prints/032.webp"
+    },
+    {
+      "id": "033",
+      "title": "Pitch bend",
+      "image": "https://labauraindex.com/assets/prints/033.webp"
+    },
+    {
+      "id": "034",
+      "title": "Lapsus",
+      "image": "https://labauraindex.com/assets/prints/034.webp"
+    },
+    {
+      "id": "035",
+      "title": "Phase change",
+      "image": "https://labauraindex.com/assets/prints/035.webp"
+    },
+    {
+      "id": "036",
+      "title": "Acid wash",
+      "image": "https://labauraindex.com/assets/prints/036.webp"
+    },
+    {
+      "id": "037",
+      "title": "Relay",
+      "image": "https://labauraindex.com/assets/prints/037.webp"
+    },
+    {
+      "id": "038",
+      "title": "Underpass",
+      "image": "https://labauraindex.com/assets/prints/038.webp"
+    },
+    {
+      "id": "039",
+      "title": "Threshold",
+      "image": "https://labauraindex.com/assets/prints/039.webp"
+    },
+    {
+      "id": "040",
+      "title": "Radio silence",
+      "image": "https://labauraindex.com/assets/prints/040.webp"
+    },
+    {
+      "id": "041",
+      "title": "Mercury",
+      "image": "https://labauraindex.com/assets/prints/041.webp"
+    },
+    {
+      "id": "042",
+      "title": "Phantom limb",
+      "image": "https://labauraindex.com/assets/prints/042.webp"
+    },
+    {
+      "id": "043",
+      "title": "Coda",
+      "image": "https://labauraindex.com/assets/prints/043.webp"
+    },
+    {
+      "id": "044",
+      "title": "Dry ink",
+      "image": "https://labauraindex.com/assets/prints/044.webp"
+    },
+    {
+      "id": "045",
+      "title": "Standing wave",
+      "image": "https://labauraindex.com/assets/prints/045.webp"
+    },
+    {
+      "id": "046",
+      "title": "Blue note",
+      "image": "https://labauraindex.com/assets/prints/046.webp"
+    },
+    {
+      "id": "047",
+      "title": "Counterweight",
+      "image": "https://labauraindex.com/assets/prints/047.webp"
+    },
+    {
+      "id": "048",
+      "title": "Inertia",
+      "image": "https://labauraindex.com/assets/prints/048.webp"
+    },
+    {
+      "id": "049",
+      "title": "Under glass",
+      "image": "https://labauraindex.com/assets/prints/049.webp"
+    },
+    {
+      "id": "050",
+      "title": "Intercept",
+      "image": "https://labauraindex.com/assets/prints/050.webp"
+    },
+    {
+      "id": "051",
+      "title": "Two bodies",
+      "image": "https://labauraindex.com/assets/prints/051.webp"
+    },
+    {
+      "id": "052",
+      "title": "Pitch",
+      "image": "https://labauraindex.com/assets/prints/052.webp"
+    },
+    {
+      "id": "053",
+      "title": "Thin air",
+      "image": "https://labauraindex.com/assets/prints/053.webp"
+    },
+    {
+      "id": "054",
+      "title": "Arc light",
+      "image": "https://labauraindex.com/assets/prints/054.webp"
+    },
+    {
+      "id": "055",
+      "title": "Umbra",
+      "image": "https://labauraindex.com/assets/prints/055.webp"
+    },
+    {
+      "id": "056",
+      "title": "Plume",
+      "image": "https://labauraindex.com/assets/prints/056.webp"
+    },
+    {
+      "id": "057",
+      "title": "Broken wheel",
+      "image": "https://labauraindex.com/assets/prints/057.webp"
+    },
+    {
+      "id": "058",
+      "title": "Overtone",
+      "image": "https://labauraindex.com/assets/prints/058.webp"
+    },
+    {
+      "id": "059",
+      "title": "Refraction",
+      "image": "https://labauraindex.com/assets/prints/059.webp"
+    },
+    {
+      "id": "060",
+      "title": "Daylight",
+      "image": "https://labauraindex.com/assets/prints/060.webp"
+    },
+    {
+      "id": "061",
+      "title": "Afterglow",
+      "image": "https://labauraindex.com/assets/prints/061.webp"
+    },
+    {
+      "id": "062",
+      "title": "Vacancy",
+      "image": "https://labauraindex.com/assets/prints/062.webp"
+    },
+    {
+      "id": "063",
+      "title": "Liquid blue",
+      "image": "https://labauraindex.com/assets/prints/063.webp"
+    },
+    {
+      "id": "064",
+      "title": "Slippage",
+      "image": "https://labauraindex.com/assets/prints/064.webp"
+    },
+    {
+      "id": "065",
+      "title": "Braid",
+      "image": "https://labauraindex.com/assets/prints/065.webp"
+    },
+    {
+      "id": "066",
+      "title": "Flare",
+      "image": "https://labauraindex.com/assets/prints/066.webp"
+    },
+    {
+      "id": "067",
+      "title": "Solar wind",
+      "image": "https://labauraindex.com/assets/prints/067.webp"
+    },
+    {
+      "id": "068",
+      "title": "Aurora",
+      "image": "https://labauraindex.com/assets/prints/068.webp"
+    },
+    {
+      "id": "069",
+      "title": "Divergence",
+      "image": "https://labauraindex.com/assets/prints/069.webp"
+    },
+    {
+      "id": "070",
+      "title": "Slow aperture",
+      "image": "https://labauraindex.com/assets/prints/070.webp"
+    },
+    {
+      "id": "071",
+      "title": "Dust halo",
+      "image": "https://labauraindex.com/assets/prints/071.webp"
+    },
+    {
+      "id": "072",
+      "title": "Bloom line",
+      "image": "https://labauraindex.com/assets/prints/072.webp"
+    },
+    {
+      "id": "073",
+      "title": "After the wave",
+      "image": "https://labauraindex.com/assets/prints/073.webp"
+    },
+    {
+      "id": "074",
+      "title": "Cut through",
+      "image": "https://labauraindex.com/assets/prints/074.webp"
+    },
+    {
+      "id": "075",
+      "title": "Vortex",
+      "image": "https://labauraindex.com/assets/prints/075.webp"
+    },
+    {
+      "id": "076",
+      "title": "Color memory",
+      "image": "https://labauraindex.com/assets/prints/076.webp"
+    },
+    {
+      "id": "077",
+      "title": "Scatter",
+      "image": "https://labauraindex.com/assets/prints/077.webp"
+    },
+    {
+      "id": "078",
+      "title": "Entangled",
+      "image": "https://labauraindex.com/assets/prints/078.webp"
+    },
+    {
+      "id": "079",
+      "title": "Diffusion",
+      "image": "https://labauraindex.com/assets/prints/079.webp"
+    },
+    {
+      "id": "080",
+      "title": "Ghost signal",
+      "image": "https://labauraindex.com/assets/prints/080.webp"
+    },
+    {
+      "id": "081",
+      "title": "Night music",
+      "image": "https://labauraindex.com/assets/prints/081.webp"
+    },
+    {
+      "id": "082",
+      "title": "Particles",
+      "image": "https://labauraindex.com/assets/prints/082.webp"
+    },
+    {
+      "id": "083",
+      "title": "Frequency",
+      "image": "https://labauraindex.com/assets/prints/083.webp"
+    },
+    {
+      "id": "084",
+      "title": "Transmission",
+      "image": "https://labauraindex.com/assets/prints/084.webp"
+    },
+    {
+      "id": "085",
+      "title": "Open circuit",
+      "image": "https://labauraindex.com/assets/prints/085.webp"
+    },
+    {
+      "id": "086",
+      "title": "Breath",
+      "image": "https://labauraindex.com/assets/prints/086.webp"
+    },
+    {
+      "id": "087",
+      "title": "Fan out",
+      "image": "https://labauraindex.com/assets/prints/087.webp"
+    },
+    {
+      "id": "088",
+      "title": "Elastic",
+      "image": "https://labauraindex.com/assets/prints/088.webp"
+    },
+    {
+      "id": "089",
+      "title": "Blue channel",
+      "image": "https://labauraindex.com/assets/prints/089.webp"
+    },
+    {
+      "id": "090",
+      "title": "Elsewhere",
+      "image": "https://labauraindex.com/assets/prints/090.webp"
+    },
+    {
+      "id": "091",
+      "title": "Inverted sun",
+      "image": "https://labauraindex.com/assets/prints/091.webp"
+    },
+    {
+      "id": "092",
+      "title": "Carrier",
+      "image": "https://labauraindex.com/assets/prints/092.webp"
+    },
+    {
+      "id": "093",
+      "title": "Swing",
+      "image": "https://labauraindex.com/assets/prints/093.webp"
+    },
+    {
+      "id": "094",
+      "title": "Lost margin",
+      "image": "https://labauraindex.com/assets/prints/094.webp"
+    },
+    {
+      "id": "095",
+      "title": "Magnet",
+      "image": "https://labauraindex.com/assets/prints/095.webp"
+    },
+    {
+      "id": "096",
+      "title": "Heat index",
+      "image": "https://labauraindex.com/assets/prints/096.webp"
+    },
+    {
+      "id": "097",
+      "title": "Half turn",
+      "image": "https://labauraindex.com/assets/prints/097.webp"
+    },
+    {
+      "id": "098",
+      "title": "Long exposure",
+      "image": "https://labauraindex.com/assets/prints/098.webp"
+    },
+    {
+      "id": "099",
+      "title": "Red channel",
+      "image": "https://labauraindex.com/assets/prints/099.webp"
+    },
+    {
+      "id": "100",
+      "title": "Return",
+      "image": "https://labauraindex.com/assets/prints/100.webp"
+    }
+  ],
+  "masters": "https://github.com/timkosters/aura-index/releases/download/v0.5.0/Aura-Index-100-Prints.zip",
+  "export": {
+    "location": "current[lab].comparisons[daily|weekly|monthly].media in /api/status",
+    "formats": {
+      "portrait": "1080x1350",
+      "wide": "1600x900"
+    },
+    "png": "Open the portrait or wide URL in a browser. Wait for #cardSave:enabled and use Download PNG. The same PNG is available as the data URL in .cardStage img[src].",
+    "verification": "Match the published closing date, lab, interval and point change. Skip missing comparisons. The artwork URL alone contains no score.",
+    "usage": "For private drafts. This library grants no posting or account permissions."
+  }
+}

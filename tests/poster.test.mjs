@@ -5,6 +5,8 @@ import {artwork,picks,portraits,selection,trajectory,postArt} from '../docs/post
 import {printId} from '../docs/prints.mjs'
 import {describe,caption} from '../docs/cards.mjs'
 import {labs} from '../docs/index.mjs'
+import {catalog,comparisonMedia,kitUrl} from '../docs/media.mjs'
+import {scorecard} from '../worker/edition.mjs'
 
 test('every lab has a portrait, the shared cover and a distinct selection of prints',()=>{
   const list=Object.values(picks).flat()
@@ -60,5 +62,44 @@ test('status links use each selected print, the lab portrait and the front cover
       assert.equal(postArt({lab,day,days:'30'}),'cover')
     }
     assert.deepEqual(results,new Set(picks[lab]))
+  }
+})
+
+test('every art catalog URL points to a different published project asset',()=>{
+  const kit=JSON.parse(readFileSync('docs/art.json','utf8'))
+  assert.deepEqual(kit,catalog())
+  const files=[...Object.values(kit.brand),...kit.covers.map(c=>c.image),...kit.prints.map(p=>p.image),...Object.values(kit.labs).map(p=>p.image)]
+  assert.equal(new Set(files).size,111)
+  for(const file of files){
+    const url=new URL(file)
+    assert.equal(url.origin,'https://labauraindex.com')
+    assert.match(url.pathname,/^\/assets\//)
+    assert.ok(readFileSync('docs'+url.pathname).length>100)
+  }
+  for(const {id} of kit.covers)assert.equal(selection(id),id)
+  for(const [asset,w,h] of [['banner',1500,500],['avatar',800,800],['socialPreview',2400,1260]]){
+    const bytes=readFileSync('docs'+new URL(kit.brand[asset]).pathname)
+    assert.equal(bytes.readUInt32BE(16),w)
+    assert.equal(bytes.readUInt32BE(20),h)
+  }
+})
+
+test('the status feed exposes pinned media for available comparisons only',()=>{
+  const rows=Array.from({length:31},(_,i)=>({date:'2026-12-'+String(i+1).padStart(2,'0'),
+    ...Object.fromEntries(labs.map(k=>[k,{aura:50+i,sentiment:50+i,xAdjustment:0,xWeight:0}]))}))
+  rows[23].claude.aura=null
+  const {through,artKit,current}=scorecard(rows)
+  assert.equal(artKit,kitUrl)
+  assert.equal(current.claude.comparisons.weekly,null)
+  for(const lab of labs)for(const comparison of Object.values(current[lab].comparisons)){
+    if(!comparison)continue
+    const {media,days}=comparison
+    assert.deepEqual(media,comparisonMedia(lab,through,days))
+    assert.ok(readFileSync('docs'+new URL(media.artwork).pathname).length>1000)
+    for(const [format,size] of [['portrait','tall'],['wide','wide']]){
+      const u=new URL(media[format])
+      assert.equal(u.hash,'#cards')
+      assert.deepEqual(Object.fromEntries(u.searchParams),{lab,day:through,days:String(days),print:media.print,size})
+    }
   }
 })

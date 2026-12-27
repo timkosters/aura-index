@@ -22,12 +22,13 @@ export function postArt({lab,day,days}){
 export function artwork(lab,id,small=false){
   const index=printId(id)
   if(index!==null)return printPath(index,small)
+  if(id==='signal'||id==='spectrum')return './assets/brand/'+id+(small?'-sm':'')+'.webp'
   if(id==='cover'&&!small)return './assets/prints/cover.webp'
   return './assets/series/'+(id==='cover'?'cover':lab)+(small?'-sm':'')+'.webp'
 }
 export function selection(value,daily){
   if(value==='daily'&&Number.isInteger(daily))return number(daily)
-  if(value==='cover')return value
+  if(['cover','signal','spectrum'].includes(value))return value
   const i=printId(value)
   return i===null?'lab':number(i)
 }

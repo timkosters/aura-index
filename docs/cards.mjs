@@ -198,7 +198,7 @@ export function mountCards(el,rows,events){
     '<label>Last close · PT<input id="cardDay" type="date" min="'+rows[1].date+'" max="'+rows[i].date+'" value="'+rows[i].date+'"></label>'+
     '<label>Format<select id="cardSize"><option value="wide">16:9 wide</option><option value="tall">4:5 portrait</option></select></label></div>'+
     '<div class="artRow"><label for="cardPrint">Artwork</label><a id="cardBrowse" href="#prints">Browse prints ↗</a></div>'+
-    '<div class="printField"><select id="cardPrint"><option value="daily">Daily print</option><option value="lab">Lab portrait</option><option value="cover">Front cover</option>'+
+    '<div class="printField"><select id="cardPrint"><option value="daily">Daily print</option><option value="lab">Lab portrait</option><option value="cover">Front cover</option><option value="signal">Signal · Banner</option><option value="spectrum">Spectrum</option>'+
     '<optgroup label="Selected prints">'+options(featured)+'</optgroup><optgroup label="Other prints">'+options(titles.map((_,j)=>number(j)).filter(id=>!featured.includes(id)))+'</optgroup></select></div>'+
     '<div class="swatches" role="group" aria-label="Featured art for this lab"></div>'+
     '<p id="cardSummary" aria-live="polite"></p><a id="cardSource" target="_blank" rel="noopener"></a><button id="cardRetry" hidden>Artwork unavailable. Retry ↻</button><div class="cardButtons"><button class="btn" id="cardSave">Download PNG ↓</button><a class="btn" id="cardLink" target="_blank" rel="noopener">Card link ↗</a></div></div>'+

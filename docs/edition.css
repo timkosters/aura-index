@@ -211,3 +211,25 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 #cardNotice{color:var(--muted)}
 #cardText{margin-top:8px;font:inherit;color:inherit;background:var(--control);padding:8px;border:1px solid var(--line);width:100%}
 @media(max-width:860px){#cards .proof{grid-row:1}}
+
+.mediaRoom{max-width:1020px;margin-inline:auto}
+.mediaRoom .kitLead{border-block:1px solid var(--fg);padding:22px 0 17px;margin-top:28px}
+.mediaRoom img{width:100%;height:auto;display:block}
+.mediaRoom .kitLead div,.kitLinks,.kitGrid figcaption{display:flex;flex-wrap:wrap;gap:8px 23px;align-items:baseline}
+.mediaRoom .kitLead div,.kitGrid figcaption{margin-top:14px}
+.kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.kitGrid.covers{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kitGrid figure{margin:0}
+.light .kitGrid img{mix-blend-mode:multiply}
+.kitGrid a:focus-visible{outline-offset:3px}
+.kitGrid figcaption{justify-content:space-between;font-size:16px}
+.mediaRoom a:not(:has(img)),.kitMore{color:var(--accent);font-size:14px;font-weight:510}
+.mediaRoom a:hover,.kitMore:hover{text-decoration:underline;text-underline-offset:4px}
+.mediaRoom h2{font:400 36px/1.1 Newsreader,Georgia,serif;letter-spacing:-.04em;margin:50px 0 18px}
+.mediaRoom p{margin-bottom:22px}
+@media(max-width:730px){
+  .kitGrid,.kitGrid.covers{grid-template-columns:1fr}
+  .mediaRoom .kitLead div{gap:10px 15px}
+}
+
+footer.wrap div{flex-wrap:wrap;gap:10px 18px}

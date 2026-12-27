@@ -1,3 +1,4 @@
+import {mediaRoom} from './media.mjs'
 import {mountCards} from './cards.mjs'
 import {measure,move,standings,chartRows,weights,round1} from './index.mjs'
 import {front,mountChanges,experiment} from './compare.mjs'
@@ -420,11 +421,11 @@ function methodology(){
 function route(){
   resize?.disconnect();redraw=null
   $('nav a[href="#prints"]').onclick=null
-  const tab=['backtest','methodology','prints'].includes(location.hash.slice(1))?location.hash.slice(1):'timeline'
+  const tab=['backtest','methodology','prints','art'].includes(location.hash.slice(1))?location.hash.slice(1):'timeline'
   all('nav a').forEach(a=>a.hash===(location.hash==='#cards'?'#cards':'#'+tab)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
   document.title='Aura Index · '+(tab==='timeline'?'AI lab standings':tab[0].toUpperCase()+tab.slice(1))
   page.classList.toggle('article',tab==='methodology'||tab==='backtest')
-  ;({timeline,methodology,backtest,prints:()=>gallery(page)})[tab]()
+  ;({timeline,methodology,backtest,art:()=>mediaRoom(page,last.date),prints:()=>gallery(page)})[tab]()
   if(location.hash==='#cards')$('#cards').scrollIntoView()
   else window.scrollTo(0,0)
 }

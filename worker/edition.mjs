@@ -1,3 +1,4 @@
+import {comparisonMedia,kitUrl} from '../docs/media.mjs'
 import {measure,labs,move,round1,standings,weights,breakdown} from '../docs/index.mjs'
 
 export function edition(daily,usage,social=[]){
@@ -15,6 +16,7 @@ export function scorecard(rows){
     if(!d)return null
     return {days,start:rows[i-days].date,from:rows[i-days][k].aura,to:r[k].aura,...d,
       xDaysBefore:rows[i-days][k].xDays,xDaysAfter:r[k].xDays,
+      media:comparisonMedia(k,r.date,days),
       card:'https://labauraindex.com/?lab='+k+'&day='+r.date+'&days='+days+'#cards'}
   }
   const current=Object.fromEntries(standings(r).map(({k,rank})=>{
@@ -26,7 +28,7 @@ export function scorecard(rows){
   const moves=labs.flatMap(k=>Math.abs(current[k].daily)>=5?[{lab:k,change:current[k].daily}]:[])
   const v=r[labs[0]]
   const mix=Object.fromEntries(Object.entries(weights(v)).map(([k,w])=>[k,round1(w)]))
-  return {through:r.date,version:'0.4.1',metric:'Aura · '+mix.tone+'% tone + '+mix.use+'% reported use + '+mix.x+'% direct X',weights:mix,xDays:v.xDays,current,moves}
+  return {through:r.date,artKit:kitUrl,version:'0.4.1',metric:'Aura · '+mix.tone+'% tone + '+mix.use+'% reported use + '+mix.x+'% direct X',weights:mix,xDays:v.xDays,current,moves}
 }
 export function csv({daily,rows}){
   const lines=['day_pt,product,aura,change_1d,change_7d,change_30d,tone,eligible_posts,reported_use_score,reports_14d,total_reports_14d,sample_status,legacy_blend,kalshi_2026_market,x_score,x_days,x_evaluated,x_seen,x_weight_pct,x_adjustment']
