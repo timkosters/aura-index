@@ -6,7 +6,9 @@ Aura is the pull a lab has when people see it setting the pace and want to try w
 
 ![Aura Index, tracking OpenAI, Anthropic, Google and xAI](docs/assets/preview.png)
 
-[Color studies](https://labauraindex.com/#prints) pairs 100 abstract prints with the daily cards. Code draws the shapes and layers in textures generated with ChatGPT. The illustration rotates once per Pacific closing date for each lab, with each lab offset by 25 prints. You can choose another print for any card. Artwork has no effect on scores.
+[Make a post](https://labauraindex.com/#cards) with a lab portrait, the front cover or any of the 100 [Color studies](https://labauraindex.com/#prints). The four portraits are original ChatGPT illustrations based on the cover. The numbered prints layer generated textures into geometric compositions. The dated links from the status feed rotate through 14 selected prints for daily moves. Weekly links open the matching lab portrait and monthly links use the front cover. You can override each choice. “Daily print” cycles through the set by Pacific closing date, offset by 25 prints per lab. Card links pin the artwork, interval, lab, layout and closing date. The poster keeps the print’s palette in both site themes.
+
+Each dot on the [poster](docs/poster.mjs) represents one published close. Straight segments connect consecutive days. Gaps stay blank. The vertical span fits the selected lab’s range with a 10-point minimum, so compare point changes using the numbers. The footer shows contributions in points. Choose Chart for a labeled vertical scale and event context. Download a PNG, copy the image for a post or copy the dated caption and link. The general site preview is static. Attach the image to show that specific move. Artwork has no effect on scores.
 
 ## What counts
 

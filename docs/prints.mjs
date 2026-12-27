@@ -28,7 +28,7 @@ export function gallery(page){
   page.innerHTML=`<section class="plates">
     <div class="dateline">Aura Index &nbsp; / &nbsp; Art collection</div>
     <h1>Color studies</h1>
-    <p>A hundred abstract prints made with code and textures from ChatGPT. Each lab gets a different print at every daily close. Choose any one for your card or download it on its own.</p>
+    <p>A hundred abstract prints made with code and textures from ChatGPT. Use any print as the backdrop for a lab’s score history, or download it on its own. The card maker also has four lab portraits and the front cover.</p>
     <div class="contact">${titles.map((title,i)=>`<button data-print="${i}" aria-haspopup="dialog">
       <img loading="lazy" decoding="async" width="424" height="212" src="${printPath(i,true)}" alt="">
       <span><small>${number(i)}</small> ${title}</span></button>`).join('')}</div>
